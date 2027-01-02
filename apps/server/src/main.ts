@@ -1,6 +1,7 @@
 import 'reflect-metadata';
 import { Logger } from 'nestjs-pino';
 import { createServerApp } from './http/server.factory.js';
+import { registerUnhandledRejectionLogging } from './http/process-rejection.js';
 import { AppConfigService } from './config/app-config.service.js';
 
 // Timestamps are stored as UTC wall-clock values in every dialect. Pinning the
@@ -11,6 +12,7 @@ process.env.TZ = 'UTC';
 async function bootstrap(): Promise<void> {
   const app = await createServerApp();
   const config = app.get(AppConfigService);
+  registerUnhandledRejectionLogging(app.get(Logger));
   await app.listen(config.port);
   app
     .get(Logger)
