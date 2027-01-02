@@ -202,21 +202,42 @@ export class AdminForumService {
     if (!banForum && !banGame) {
       throw new BadRequestException('至少选择封禁论坛或游戏');
     }
-    if (banForum) {
-      await this.db.db.update(userTable).set({ banned: true }).where(eq(userTable.id, userId));
-    }
-    if (banGame) {
-      await this.db.db
-        .update(playerTable)
-        .set({ banned: true })
-        .where(eq(playerTable.userId, userId));
-    }
-    // Ban takes effect on live launcher/OAuth tokens immediately: refresh is
-    // already blocked by the banned check, so kill the access tokens too
-    // instead of letting them ride out the 30-day TTL.
-    await this.oauth.revokeAllTokensForUser(userId);
     const reason = input.reason?.trim() || undefined;
-    await this.log(actor.userId, 'ban_user', 'user', userId, reason);
+    // Single transaction (P1-7): ban state, token revocation and the audit
+    // entry commit together — a mid-way failure must not leave a half-ban.
+    await this.db.transaction(async (tx) => {
+      if (banForum) {
+        await tx.update(userTable).set({ banned: true }).where(eq(userTable.id, userId));
+      }
+      if (banGame) {
+        await tx.update(playerTable).set({ banned: true }).where(eq(playerTable.userId, userId));
+      }
+      // Ban takes effect on live launcher/OAuth tokens immediately: refresh is
+      // already blocked by the banned check, so kill the access tokens too
+      // instead of letting them ride out the 30-day TTL.
+      await tx
+        .update(tokenTable)
+        .set({ revokedAt: new Date() })
+        .where(
+          and(
+            isNull(tokenTable.revokedAt),
+            inArray(
+              tokenTable.playerUuid,
+              tx
+                .select({ uuid: playerTable.uuid })
+                .from(playerTable)
+                .where(eq(playerTable.userId, userId)),
+            ),
+          ),
+        );
+      await tx.insert(moderationLog).values({
+        actorId: actor.userId,
+        action: 'ban_user',
+        targetType: 'user',
+        targetId: userId,
+        reason: reason ?? null,
+      });
+    });
     await this.notifications.notifyModeration(
       userId,
       `你的账号已被封禁${reason ? `：${reason}` : ''}`,
@@ -342,17 +363,21 @@ export class AdminForumService {
     status: 'resolved' | 'rejected',
     input: HandleReportRequest,
   ): Promise<AdminReport> {
-    const row = (await this.db.db.select().from(reportTable).where(eq(reportTable.id, id)))[0];
-    if (!row) {
-      throw new NotFoundException('举报不存在');
+    // Conditional claim (P1-7): two concurrent reviewers must not both handle
+    // the same report; the loser gets 409 instead of a double write.
+    const claimed = await this.db.updateReturning(
+      reportTable,
+      { status, handledBy: actor.userId },
+      and(eq(reportTable.id, id), eq(reportTable.status, 'pending')),
+    );
+    if (claimed.length === 0) {
+      const row = (await this.db.db.select().from(reportTable).where(eq(reportTable.id, id)))[0];
+      if (!row) {
+        throw new NotFoundException('举报不存在');
+      }
+      throw new ConflictException('该举报已处理');
     }
-    if (row.status !== 'pending') {
-      throw new BadRequestException('该举报已处理');
-    }
-    await this.db.db
-      .update(reportTable)
-      .set({ status, handledBy: actor.userId })
-      .where(eq(reportTable.id, id));
+    const row = firstOrThrow(claimed);
     const reason = input.reason?.trim() || undefined;
     await this.log(
       actor.userId,

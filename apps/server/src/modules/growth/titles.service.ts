@@ -273,7 +273,7 @@ export class TitlesService {
           tx,
         );
       }
-      await tx
+      const claimedApplication = await tx
         .update(titleApplication)
         .set({
           status: approve ? 'approved' : 'rejected',
@@ -281,7 +281,12 @@ export class TitlesService {
           reviewedBy: actorId,
           reviewedAt: now,
         })
-        .where(eq(titleApplication.id, id));
+        // Conditional claim (P1-7): two concurrent reviewers must not both
+        // grant the title. A losing claim rolls the whole grant back.
+        .where(and(eq(titleApplication.id, id), eq(titleApplication.status, 'pending')));
+      if (this.db.affectedRows(claimedApplication) === 0) {
+        throw new ConflictException('该申请已处理');
+      }
       await tx.insert(notification).values({
         userId: row.userId,
         type: 'system',
