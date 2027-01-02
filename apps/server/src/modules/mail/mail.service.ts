@@ -133,6 +133,10 @@ ${payload.url}
         host: config.host,
         port: config.port,
         secure: config.port === 465,
+        // Implicit TLS on 465 is unaffected; requireTLS fails the send instead
+        // of falling back to plaintext when a MITM strips STARTTLS.
+        // SMTP_REQUIRE_TLS=false opts out for captive LAN relays.
+        requireTLS: this.config.smtpRequireTls,
         ...(config.user !== null && config.pass !== null
           ? { auth: { user: config.user, pass: config.pass } }
           : {}),

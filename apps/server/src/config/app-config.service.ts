@@ -133,4 +133,8 @@ export class AppConfigService {
   get smtpPass(): string | undefined {
     return this.value.SMTP_PASS;
   }
+
+  get smtpRequireTls(): boolean {
+    return this.value.SMTP_REQUIRE_TLS ?? true;
+  }
 }

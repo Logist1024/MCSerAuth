@@ -87,6 +87,8 @@ export const envSchema = z.object({
   SMTP_PORT: portFromEnv,
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
+  /** STARTTLS is mandatory on 587-style ports; set false only for captive LAN relays. */
+  SMTP_REQUIRE_TLS: booleanFromEnv.optional(),
 
   /**
    * Root console: a separate key-only login used to manage superadmins and

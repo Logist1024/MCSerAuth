@@ -27,6 +27,9 @@
   `apps/web/lib/server-api.ts` 中把入站 `X-Forwarded-For` 透传给 Nest，因此
   经 `Caddy → Next/Nest` 的请求按真实客户端 IP 计数。8000 若直接暴露公网，
   客户端可伪造 `X-Forwarded-For` 绕过按 IP 的限流。
+- 出站 SMTP 默认强制 TLS：465 走隐式 TLS，其余端口 `requireTLS: true`
+  （STARTTLS 被剥离即发送失败，而不是回退明文）。特殊环境可用
+  `SMTP_REQUIRE_TLS=false` 关闭，仅限可信内网中继。
 
 ## 3. 会话与 CSRF
 
