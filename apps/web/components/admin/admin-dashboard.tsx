@@ -6,22 +6,43 @@ import {
   type AdminPermission,
   type UserRole,
 } from '@mcserauth/shared';
+import dynamic from 'next/dynamic';
 import { useSearchParams } from 'next/navigation';
 import { useState, type KeyboardEvent } from 'react';
-import AdminAnnouncements from './admin-announcements';
-import AdminCategories from './admin-categories';
-import AdminCaptcha from './admin-captcha';
-import AdminGrowth from './admin-growth';
-import AdminHome from './admin-home';
-import AdminOverview from './admin-overview';
-import AdminPermissionsPanel from './admin-permissions';
-import AdminReports from './admin-reports';
-import AdminRules from './admin-rules';
-import AdminServers from './admin-servers';
-import AdminSite from './admin-site';
-import AdminTextures from './admin-textures';
-import AdminUsers from './admin-users';
 import { roleLabel } from '@/lib/forum-ui';
+
+// The 13 panels total several thousand lines; lazy-loading keeps the admin
+// page's first paint to the dashboard shell + the active panel only.
+const ADMIN_PANEL_LOADING = <p className="muted">面板加载中…</p>;
+const AdminAnnouncements = dynamic(() => import('./admin-announcements'), {
+  loading: () => ADMIN_PANEL_LOADING,
+});
+const AdminCategories = dynamic(() => import('./admin-categories'), {
+  loading: () => ADMIN_PANEL_LOADING,
+});
+const AdminCaptcha = dynamic(() => import('./admin-captcha'), {
+  loading: () => ADMIN_PANEL_LOADING,
+});
+const AdminGrowth = dynamic(() => import('./admin-growth'), { loading: () => ADMIN_PANEL_LOADING });
+const AdminHome = dynamic(() => import('./admin-home'), { loading: () => ADMIN_PANEL_LOADING });
+const AdminOverview = dynamic(() => import('./admin-overview'), {
+  loading: () => ADMIN_PANEL_LOADING,
+});
+const AdminPermissionsPanel = dynamic(() => import('./admin-permissions'), {
+  loading: () => ADMIN_PANEL_LOADING,
+});
+const AdminReports = dynamic(() => import('./admin-reports'), {
+  loading: () => ADMIN_PANEL_LOADING,
+});
+const AdminRules = dynamic(() => import('./admin-rules'), { loading: () => ADMIN_PANEL_LOADING });
+const AdminServers = dynamic(() => import('./admin-servers'), {
+  loading: () => ADMIN_PANEL_LOADING,
+});
+const AdminSite = dynamic(() => import('./admin-site'), { loading: () => ADMIN_PANEL_LOADING });
+const AdminTextures = dynamic(() => import('./admin-textures'), {
+  loading: () => ADMIN_PANEL_LOADING,
+});
+const AdminUsers = dynamic(() => import('./admin-users'), { loading: () => ADMIN_PANEL_LOADING });
 
 interface TabSpec {
   key: string;
