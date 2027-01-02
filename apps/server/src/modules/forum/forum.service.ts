@@ -295,7 +295,7 @@ export class ForumService {
     }
     if (row.authorId !== actor.id) {
       await this.logModeration(actor.id, 'delete_post', 'post', String(id));
-      this.notifications.notifyModeration(
+      await this.notifications.notifyModeration(
         row.authorId,
         '你的帖子已被版主删除',
         `/forum/post/${id}`,
@@ -363,7 +363,7 @@ export class ForumService {
     }
     if (row.authorId !== actor.id) {
       await this.logModeration(actor.id, 'delete_reply', 'reply', String(id));
-      this.notifications.notifyModeration(
+      await this.notifications.notifyModeration(
         row.authorId,
         '你的回复已被版主删除',
         `/forum/post/${row.postId}`,
@@ -532,7 +532,7 @@ export class ForumService {
       if (input.status === 'hidden') {
         actions.push('hide_post');
         if (row.authorId !== actor.id) {
-          this.notifications.notifyModeration(
+          await this.notifications.notifyModeration(
             row.authorId,
             '你的帖子已被版主隐藏',
             `/forum/post/${id}`,
@@ -543,7 +543,7 @@ export class ForumService {
       } else if (input.status === 'deleted') {
         actions.push('delete_post');
         if (row.authorId !== actor.id) {
-          this.notifications.notifyModeration(
+          await this.notifications.notifyModeration(
             row.authorId,
             '你的帖子已被版主删除',
             `/forum/post/${id}`,
@@ -600,7 +600,7 @@ export class ForumService {
           : 'hide_reply';
     await this.logModeration(actor.id, action, 'reply', String(id), input.reason);
     if (input.status !== 'published' && row.authorId !== actor.id) {
-      this.notifications.notifyModeration(
+      await this.notifications.notifyModeration(
         row.authorId,
         input.status === 'deleted' ? '你的回复已被版主删除' : '你的回复已被版主隐藏',
         `/forum/post/${row.postId}`,

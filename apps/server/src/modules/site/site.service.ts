@@ -390,7 +390,7 @@ export class SiteService {
         reason: `${currentRole} -> ${role} (${actor.source})`,
       });
     });
-    this.notifications.notifyModeration(targetId, `你的站点角色已调整为${ROLE_LABELS[role]}`);
+    await this.notifications.notifyModeration(targetId, `你的站点角色已调整为${ROLE_LABELS[role]}`);
     return {
       id: target.id,
       name: target.name,

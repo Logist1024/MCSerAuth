@@ -217,7 +217,10 @@ export class AdminForumService {
     await this.oauth.revokeAllTokensForUser(userId);
     const reason = input.reason?.trim() || undefined;
     await this.log(actor.userId, 'ban_user', 'user', userId, reason);
-    this.notifications.notifyModeration(userId, `你的账号已被封禁${reason ? `：${reason}` : ''}`);
+    await this.notifications.notifyModeration(
+      userId,
+      `你的账号已被封禁${reason ? `：${reason}` : ''}`,
+    );
     return await this.getUserSummary(userId);
   }
   async unbanUser(
@@ -248,7 +251,7 @@ export class AdminForumService {
     }
     const reason = input.reason?.trim() || undefined;
     await this.log(actor.userId, 'unban_user', 'user', userId, reason);
-    this.notifications.notifyModeration(userId, '你的账号已被解封');
+    await this.notifications.notifyModeration(userId, '你的账号已被解封');
     return await this.getUserSummary(userId);
   }
   async muteUser(
@@ -271,7 +274,7 @@ export class AdminForumService {
     await this.db.db.update(userTable).set({ mutedUntil }).where(eq(userTable.id, userId));
     const reason = input.reason?.trim() || undefined;
     await this.log(actor.userId, 'mute_user', 'user', userId, reason);
-    this.notifications.notifyModeration(
+    await this.notifications.notifyModeration(
       userId,
       `你已被禁言至 ${mutedUntil.toLocaleString('zh-CN', { hour12: false })}${reason ? `：${reason}` : ''}`,
     );
@@ -292,7 +295,7 @@ export class AdminForumService {
     await this.db.db.update(userTable).set({ mutedUntil: null }).where(eq(userTable.id, userId));
     const reason = input.reason?.trim() || undefined;
     await this.log(actor.userId, 'unmute_user', 'user', userId, reason);
-    this.notifications.notifyModeration(userId, '你的禁言已解除');
+    await this.notifications.notifyModeration(userId, '你的禁言已解除');
     return await this.getUserSummary(userId);
   }
   async listReports(query: AdminReportListQueryDto): Promise<Paginated<AdminReport>> {
@@ -359,7 +362,7 @@ export class AdminForumService {
       reason,
     );
     if (row.reporterId !== actor.userId) {
-      this.notifications.notifyModeration(
+      await this.notifications.notifyModeration(
         row.reporterId,
         status === 'resolved' ? '你的举报已处理' : '你的举报被驳回',
       );
