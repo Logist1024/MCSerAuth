@@ -32,7 +32,6 @@ import {
   generateOpaqueToken,
   generatePlayerUuid,
   isPlausibleS256Challenge,
-  isPlausiblePkceValue,
   nicknameCandidate,
   normalizeOrigin,
   sanitizeNickname,
@@ -93,19 +92,25 @@ export class OAuthService {
       throw new ForbiddenException('请求来源不受信任');
     }
   }
+  /**
+   * PKCE is mandatory for every new authorization code — including the legacy
+   * no-client_id launcher flow, whose codes used to be mintable without any
+   * verifier binding. `plain` is rejected: a captured authorize request would
+   * hand over the verifier directly.
+   */
   validatePkceInput(codeChallenge: string | undefined, method: 'S256' | 'plain' | undefined): void {
-    if (codeChallenge === undefined) {
-      if (method !== undefined) {
-        throw new BadRequestException('code_challenge_method 需要与 code_challenge 一起使用');
-      }
-      return;
+    if (codeChallenge === undefined || codeChallenge === '') {
+      throw new BadRequestException(
+        '必须使用 PKCE：请携带 code_challenge 与 code_challenge_method=S256',
+      );
     }
-    const effectiveMethod = method ?? 'plain';
-    const valid =
-      effectiveMethod === 'S256'
-        ? isPlausibleS256Challenge(codeChallenge)
-        : isPlausiblePkceValue(codeChallenge);
-    if (!valid) {
+    if (method === undefined) {
+      throw new BadRequestException('code_challenge_method 必须显式指定为 S256');
+    }
+    if (method !== 'S256') {
+      throw new BadRequestException('仅支持 code_challenge_method=S256，拒绝 plain');
+    }
+    if (!isPlausibleS256Challenge(codeChallenge)) {
       throw new BadRequestException('code_challenge 格式不合法');
     }
   }

@@ -219,7 +219,7 @@ export class OAuthController {
   @ApiOperation({
     summary: '授权码换取访问令牌',
     description:
-      '使用一次性 code（或同义字段 token）换取 Bearer 访问令牌与刷新令牌；支持 PKCE code_verifier；机密客户端需带 client_secret。',
+      '使用一次性 code（或同义字段 token）换取 Bearer 访问令牌与刷新令牌；新签发的授权码一律绑定 PKCE（S256），必须回传 code_verifier；机密客户端需带 client_secret。',
   })
   @ApiBody({ type: OAuthAuthenticateRequestDto })
   @ApiOkResponse({ type: OAuthTokenResponseDto })
@@ -344,6 +344,9 @@ export class OAuthController {
     }
     if (query.response_type !== undefined && query.response_type !== 'code') {
       return '仅支持 response_type=code。';
+    }
+    if ((query.code_challenge ?? '') === '') {
+      return '必须使用 PKCE：请携带 code_challenge 与 code_challenge_method=S256。';
     }
     return undefined;
   }

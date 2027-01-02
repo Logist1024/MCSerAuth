@@ -56,6 +56,10 @@ POST /api/admin/oauth-clients        # 管理员 Cookie 会话
   遗漏即重置：`POST /api/admin/oauth-clients/:clientId/secret/reset`。
 - 不带 secret 注册的是**公开客户端**（如桌面/移动应用）：这类客户端**强制 PKCE**，
   且令牌交换不需要 secret。
+- **所有新授权一律强制 PKCE（S256）**：授权请求必须携带
+  `code_challenge` 与 `code_challenge_method=S256`，`plain` 与缺省 method 直接
+  400；令牌交换必须回传 `code_verifier`。遗留启动器（不带 `client_id`）同样
+  受此约束；升级前请确认现有客户端已按 §2 生成 S256 challenge。
 
 ## 1. 授权码流程（浏览器跳转）
 

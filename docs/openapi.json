@@ -332,7 +332,7 @@
     },
     "/api/oauth/authenticate": {
       "post": {
-        "description": "使用一次性 code（或同义字段 token）换取 Bearer 访问令牌与刷新令牌；支持 PKCE code_verifier；机密客户端需带 client_secret。",
+        "description": "使用一次性 code（或同义字段 token）换取 Bearer 访问令牌与刷新令牌；新签发的授权码一律绑定 PKCE（S256），必须回传 code_verifier；机密客户端需带 client_secret。",
         "operationId": "OAuthController_authenticate",
         "parameters": [],
         "requestBody": {

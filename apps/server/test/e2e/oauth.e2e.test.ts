@@ -412,6 +412,80 @@ test('registered clients must replay redirect_uri verbatim on exchange', async (
   expect(wrong.status).toBe(401);
 });
 
+// P0-7: the legacy no-client_id launcher flow used to mint verifier-free
+// codes; every new authorization is now bound to PKCE S256, and `plain` is
+// rejected outright.
+test('the legacy launcher flow requires PKCE S256', async () => {
+  // Dedicated IP bucket: the entry POST is throttled to 10/min and the tests
+  // above share the default bucket.
+  const ip = { 'X-Forwarded-For': '10.55.7.7' };
+  const base = { redirect_uri: redirectUri, response_type: 'code', state: 'legacy' };
+
+  // No challenge at all → 400, protocol error shape.
+  const none = await ctx
+    .request()
+    .post('/api/oauth/entry')
+    .set('Cookie', user.cookie)
+    .set(ip)
+    .send(base);
+  expect(none.status).toBe(400);
+  expect(none.body.error).toBe('IllegalArgumentException');
+  expect(none.body.errorMessage).toContain('PKCE');
+
+  // `plain` is rejected.
+  const plainPair = pkcePair();
+  const plain = await ctx
+    .request()
+    .post('/api/oauth/entry')
+    .set('Cookie', user.cookie)
+    .set(ip)
+    .send({
+      ...base,
+      code_challenge: plainPair.verifier,
+      code_challenge_method: 'plain',
+    });
+  expect(plain.status).toBe(400);
+  expect(plain.body.errorMessage).toContain('S256');
+
+  // Challenge without an explicit method is rejected (the RFC default is plain).
+  const noMethod = await ctx
+    .request()
+    .post('/api/oauth/entry')
+    .set('Cookie', user.cookie)
+    .set(ip)
+    .send({
+      ...base,
+      code_challenge: plainPair.challenge,
+    });
+  expect(noMethod.status).toBe(400);
+
+  // The consent page tells the launcher author what is missing.
+  const page = await ctx.request().get('/api/oauth/entry').query(base).set('Cookie', user.cookie);
+  expect(page.text).toContain('必须使用 PKCE');
+
+  // A compliant legacy request still completes end-to-end.
+  const pair = pkcePair();
+  const ok = await ctx
+    .request()
+    .post('/api/oauth/entry')
+    .set('Cookie', user.cookie)
+    .set(ip)
+    .send({
+      ...base,
+      code_challenge: pair.challenge,
+      code_challenge_method: 'S256',
+    });
+  expect(ok.status).toBe(302);
+  const code = new URL(ok.headers.location as string).searchParams.get('code') as string;
+  const exchange = await ctx.request().post('/api/oauth/authenticate').send({
+    code,
+    redirect_uri: redirectUri,
+    code_verifier: pair.verifier,
+  });
+  expect(exchange.status).toBe(200);
+  expect(exchange.body.access_token).toMatch(/^mcs_at_/);
+});
+
 test('banning a user revokes their live tokens immediately', async () => {
   const admin = await registerVerifiedUser(ctx);
   await promoteToRole(ctx, admin, 'superadmin');

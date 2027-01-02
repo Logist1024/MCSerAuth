@@ -103,10 +103,11 @@ web 不含 HSTS，所以生产由 [`deploy/Caddyfile`](../deploy/Caddyfile) 在�
 - OAuth 授权码/记住授权：授权码只存哈希、单次使用；注册客户端的 `redirect_uri`
   精确白名单匹配（叠加 HTTPS/loopback 基础规则防开放重定向）；用户在个人主页
   「已授权服务」撤销后，该客户端全部令牌立即吊销。
-- 公开客户端（未配置 `client_secret`）**强制 PKCE**：签发授权码时必须携带
-  `code_challenge`，否则 entry 直接拒绝，不留无凭据可换的授权码。
-- 交换授权码必须回传 `redirect_uri` 且与授权请求逐字一致（RFC 6749 §4.1.3）；
-  legacy 启动器流程保持宽松以兼容旧客户端。
+- **所有新授权强制 PKCE（S256）**：签发授权码必须携带 `code_challenge` 且
+  `code_challenge_method=S256`（`plain` 与缺省 method 直接拒绝，含不带
+  `client_id` 的遗留启动器流程）；令牌交换缺少 `code_verifier` → 400。
+  不留无凭据可换的授权码。
+- 交换授权码必须回传 `redirect_uri` 且与授权请求逐字一致（RFC 6749 §4.1.3）。
 - 机密客户端刷新必须携带 `client_secret`，`client_id` 与令牌记录不一致 → 401；
   客户端被停用 → 403。
 - 封禁即时生效：管理端封禁（账号级/游戏级）除写入 `banned` 外，同步吊销该用户
