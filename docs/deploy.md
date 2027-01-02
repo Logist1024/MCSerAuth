@@ -144,7 +144,10 @@ Lax 只按「站点」而非「源」判定。`example.com` 与 `auth.example.co
   cd /opt/mcserauth && pnpm db:migrate
   ```
 
-  迁移前先跑一次 `pnpm db:backup`（SQLite 是硬要求，见 §4）。
+  迁移前先跑一次 `pnpm db:backup`（SQLite 是硬要求，见 §4）。**注意**：这条要求
+  面向手动/裸机升级流程；Docker 单镜像路径的 entrypoint 启动时自动迁移但**不做
+  迁移前备份**——走 Docker 升级前请先手动执行
+  `docker compose exec -w /app/server mcserauth node scripts/backup.mjs`（见 §9.2）。
 
   首次启动时，若 `category` 表为空会自动写入 4 个默认版块（服务器动态 / 攻略交流 /
   建议反馈 / 水区）。`pnpm db:seed` 是开发/演练用的占位数据（种子管理员与站点名），
@@ -449,6 +452,12 @@ curl -s https://auth.example.com/health/ready   # 冒烟：checks.database = "up
 ```bash
 cd /opt/mcserauth && git pull && docker compose up -d --build
 docker compose logs -f                          # 观察 entrypoint 的迁移与启动日志
+```
+
+**Docker 路径的迁移前备份要手动补**（entrypoint 不做）：
+
+```bash
+docker compose exec -w /app/server mcserauth node scripts/backup.mjs
 ```
 
 升级后按 §2.3 抽查冒烟即可。回滚：`git checkout <旧 tag>` 后重复上述步骤；
