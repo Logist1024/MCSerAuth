@@ -127,3 +127,13 @@ web 不含 HSTS，所以生产由 [`deploy/Caddyfile`](../deploy/Caddyfile) 在�
 HTTP 层 `apps/server/test/e2e/permissions.e2e.test.ts` 覆盖 user 403、
 reviewer 无能力 403、superadmin 授 `users.ban` 后可 ban、封禁账号在论坛与
 管理端点双双被拒，全部断言 envelope `10003`。
+
+## 8. 超级后台（root console）
+
+- 独立于网站账号的密钥登录：`CONSOLE_KEY` 未配置时控制台整体关闭
+  （`POST /api/console/login` 返回 503）。
+- 登录成功后签发 HMAC 签名的会话 Cookie（`mcserauth_console`，默认 8 小时）。
+  五个受保护路由（读写全站配置、staff 列表、用户搜索、角色调整）统一经
+  `ConsoleAuthService.requireSession` 校验，无 Cookie / 伪造 Cookie 一律 401，
+  该行为由 `apps/server/test/e2e/console.e2e.test.ts` 回归覆盖。
+- 密钥校验使用 SHA-256 后 `timingSafeEqual`，无时序侧信道。

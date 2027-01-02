@@ -72,7 +72,7 @@ export class ConsoleController {
     @Req()
     request: Request,
   ): Promise<SiteSettings> {
-    this.auth.requireSession(request);
+    await this.auth.requireSession(request);
     return await this.site.getSettings();
   }
   @Patch('settings')
@@ -85,7 +85,7 @@ export class ConsoleController {
     @Body()
     body: ConsoleSiteUpdateDto,
   ): Promise<SiteSettings> {
-    this.auth.requireSession(request);
+    await this.auth.requireSession(request);
     return await this.site.updateSettings(body, null);
   }
   @Get('staff')
@@ -94,7 +94,7 @@ export class ConsoleController {
     @Req()
     request: Request,
   ): Promise<ConsoleStaffMember[]> {
-    this.auth.requireSession(request);
+    await this.auth.requireSession(request);
     return await this.site.listStaff();
   }
   @Get('users')
@@ -105,7 +105,7 @@ export class ConsoleController {
     @Query('search')
     search?: string,
   ): Promise<ConsoleStaffMember[]> {
-    this.auth.requireSession(request);
+    await this.auth.requireSession(request);
     return await this.site.searchUsers(search);
   }
   @Patch('staff/:id/role')
@@ -120,7 +120,7 @@ export class ConsoleController {
     @Body()
     body: UpdateUserRoleDto,
   ): Promise<ConsoleStaffMember> {
-    this.auth.requireSession(request);
+    await this.auth.requireSession(request);
     return await this.site.setUserRole(id, body.role, {
       actorId: null,
       actorRole: null,
