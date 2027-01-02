@@ -41,19 +41,19 @@ export class ForumCategoryService implements OnModuleInit {
       .from(categoryTable)
       .orderBy(categoryTable.sortOrder, categoryTable.id);
 
-    const counts = await this.db.db
-      .select({ categoryId: postTable.categoryId, value: count() })
-      .from(postTable)
-      .where(eq(postTable.status, 'published'))
-      .groupBy(postTable.categoryId);
-    const activity = await this.db.db
-      .select({ categoryId: postTable.categoryId, value: max(postTable.lastActivityAt) })
+    // One grouped scan feeds both the counts and the last-activity stamps.
+    const stats = await this.db.db
+      .select({
+        categoryId: postTable.categoryId,
+        postCount: count(),
+        lastActivity: max(postTable.lastActivityAt),
+      })
       .from(postTable)
       .where(eq(postTable.status, 'published'))
       .groupBy(postTable.categoryId);
 
-    const countMap = new Map(counts.map((row) => [row.categoryId, row.value]));
-    const activityMap = new Map(activity.map((row) => [row.categoryId, row.value]));
+    const countMap = new Map(stats.map((row) => [row.categoryId, row.postCount]));
+    const activityMap = new Map(stats.map((row) => [row.categoryId, row.lastActivity]));
 
     const nodes = new Map<number, ForumCategory>();
     for (const row of categories) {
