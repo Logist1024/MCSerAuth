@@ -275,7 +275,14 @@ TTL 类变量（`OAUTH_*`、`SESSION_JOIN_TTL_SECONDS`、`TEXTURE_URL_TTL_SECOND
   ```
 
 - 定时任务与保留策略见 [`deploy/backup.cron`](../deploy/backup.cron)（每日 03:17、保留 14 天，
-  附每周「还原到临时库并数 29 张表」的演练示例）。
+  附每周「还原到临时库并核对表数」的演练示例）。表数不要写死——与迁移集对比：
+
+  ```bash
+  # 还原库的实际表数（SQLite）
+  sqlite3 restore-check.db ".tables" | wc -w
+  # 迁移集应建出的表数（两边数字一致即还原完整）
+  grep -h "CREATE TABLE" apps/server/drizzle/sqlite/*.sql | wc -l
+  ```
 
 ---
 
