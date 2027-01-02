@@ -145,3 +145,6 @@ reviewer 无能力 403、superadmin 授 `users.ban` 后可 ban、封禁账号在
   （`/api/authserver/*`、`/api/oauth/*`、`/api/profiles/*`）同样返回固定的
   `InternalServerException` 文案——数据库驱动报错等细节不回传客户端。
   回归覆盖：`apps/server/test/exceptions.filter.test.ts`。
+- 邮件正文含一次性 token 链接（验证 / 重置密码）。`MAIL_PROVIDER=console` 的
+  日志投递与 SMTP 失败兜底日志**仅在非生产环境**输出正文；生产环境只记录
+  收件人与主题。回归覆盖：`apps/server/test/mail.service.test.ts`。

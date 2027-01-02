@@ -22,8 +22,9 @@ interface MailConfig {
  * Outgoing mail. Precedence: admin-console settings (`site_setting`, where the
  * SMTP password is stored AES-encrypted from BETTER_AUTH_SECRET) then `.env`.
  * `console` renders the message into the server log (local development; the
- * verify link is copy-pasteable). SMTP failures swap to the console fallback so
- * account flows never hard-fail on mail delivery.
+ * verify link is copy-pasteable — in production the body is withheld). SMTP
+ * failures swap to the console fallback so account flows never hard-fail on
+ * mail delivery.
  */
 @Injectable()
 export class MailService {
@@ -98,8 +99,11 @@ ${payload.url}
   private async deliver(to: string, subject: string, html: string, text: string): Promise<void> {
     const config = await this.mailConfig();
     const transport = config.provider === 'smtp' ? await this.resolveTransport(config) : null;
+    // The body embeds a one-time token URL. Outside development (and tests) it
+    // must never reach the logs — record recipient and subject only.
+    const bodySuffix = this.config.isProduction ? '' : `\n${text}`;
     if (transport === null) {
-      this.logger.log(`[mail:console] to=${to} subject="${subject}"\n${text}`);
+      this.logger.log(`[mail:console] to=${to} subject="${subject}"${bodySuffix}`);
       return;
     }
     try {
@@ -111,7 +115,7 @@ ${payload.url}
       this.logger.warn(
         `SMTP delivery failed (${error instanceof Error ? error.message : String(error)}); printing to console instead`,
       );
-      this.logger.log(`[mail:fallback] to=${to} subject="${subject}"\n${text}`);
+      this.logger.log(`[mail:fallback] to=${to} subject="${subject}"${bodySuffix}`);
     }
   }
   private async resolveTransport(config: MailConfig): Promise<Transporter | null> {
