@@ -213,7 +213,6 @@ export const skin = pgTable('skin', {
   index('skin_player_uuid_idx').on(t.playerUuid),
   index('skin_sha256_idx').on(t.sha256),
   index('skin_status_idx').on(t.status),
-  index('skin_is_active_idx').on(t.isActive),
   uniqueIndex('skin_active_unique_idx').on(t.playerUuid, t.kind, t.activeSlot),
   uniqueIndex('skin_player_kind_sha_unique').on(t.playerUuid, t.kind, t.sha256),
 ]);
@@ -231,14 +230,10 @@ export const post = pgTable('post', {
   lastActivityAt: timestamp('last_activity_at', { mode: 'date', withTimezone: false }).notNull().$defaultFn(() => new Date()),
   createdAt: timestamp('created_at', { mode: 'date', withTimezone: false }).notNull().$defaultFn(() => new Date()),
 }, (t) => [
-  index('post_category_id_idx').on(t.categoryId),
   index('post_author_id_idx').on(t.authorId),
-  index('post_status_idx').on(t.status),
   index('post_status_last_activity_idx').on(t.status, t.lastActivityAt),
   index('post_category_status_activity_idx').on(t.categoryId, t.status, t.lastActivityAt),
   index('post_status_pinned_activity_idx').on(t.status, t.pinned, t.lastActivityAt, t.id),
-  index('post_pinned_idx').on(t.pinned),
-  index('post_last_activity_at_idx').on(t.lastActivityAt),
 ]);
 
 export const reply = pgTable('reply', {
@@ -250,7 +245,6 @@ export const reply = pgTable('reply', {
   floor: integer('floor').notNull(),
   createdAt: timestamp('created_at', { mode: 'date', withTimezone: false }).notNull().$defaultFn(() => new Date()),
 }, (t) => [
-  index('reply_post_id_idx').on(t.postId),
   index('reply_post_status_floor_idx').on(t.postId, t.status, t.floor),
   index('reply_author_id_idx').on(t.authorId),
   uniqueIndex('reply_post_floor_unique').on(t.postId, t.floor),
@@ -278,6 +272,7 @@ export const report = pgTable('report', {
   createdAt: timestamp('created_at', { mode: 'date', withTimezone: false }).notNull().$defaultFn(() => new Date()),
 }, (t) => [
   index('report_status_idx').on(t.status),
+  index('report_status_created_idx').on(t.status, t.createdAt),
   index('report_reporter_target_status_idx').on(t.reporterId, t.targetType, t.targetId, t.status),
 ]);
 
@@ -291,9 +286,7 @@ export const notification = pgTable('notification', {
   readAt: timestamp('read_at', { mode: 'date', withTimezone: false }),
   createdAt: timestamp('created_at', { mode: 'date', withTimezone: false }).notNull().$defaultFn(() => new Date()),
 }, (t) => [
-  index('notification_user_id_idx').on(t.userId),
   index('notification_read_at_idx').on(t.readAt),
-  index('notification_user_read_idx').on(t.userId, t.readAt),
   index('notification_user_read_created_idx').on(t.userId, t.readAt, t.createdAt),
   index('notification_user_created_idx').on(t.userId, t.createdAt),
 ]);
@@ -366,6 +359,7 @@ export const pointTransaction = pgTable('point_transaction', {
 }, (t) => [
   index('point_transaction_user_idx').on(t.userId),
   index('point_transaction_created_idx').on(t.createdAt),
+  index('point_transaction_user_created_idx').on(t.userId, t.createdAt),
 ]);
 
 export const title = pgTable('title', {
@@ -386,7 +380,6 @@ export const userTitle = pgTable('user_title', {
   grantedAt: timestamp('granted_at', { mode: 'date', withTimezone: false }).notNull().$defaultFn(() => new Date()),
 }, (t) => [
   uniqueIndex('user_title_user_title_unique').on(t.userId, t.titleId),
-  index('user_title_user_idx').on(t.userId),
 ]);
 
 export const titleApplication = pgTable('title_application', {

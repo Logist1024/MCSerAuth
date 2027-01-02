@@ -423,7 +423,6 @@ export const tables: TableModel[] = [
       { name: 'skin_player_uuid_idx', columns: ['playerUuid'] },
       { name: 'skin_sha256_idx', columns: ['sha256'] },
       { name: 'skin_status_idx', columns: ['status'] },
-      { name: 'skin_is_active_idx', columns: ['isActive'] },
       {
         name: 'skin_active_unique_idx',
         columns: ['playerUuid', 'kind', 'activeSlot'],
@@ -476,9 +475,7 @@ export const tables: TableModel[] = [
       now('createdAt', 'created_at'),
     ],
     indexes: [
-      { name: 'post_category_id_idx', columns: ['categoryId'] },
       { name: 'post_author_id_idx', columns: ['authorId'] },
-      { name: 'post_status_idx', columns: ['status'] },
       { name: 'post_status_last_activity_idx', columns: ['status', 'lastActivityAt'] },
       {
         name: 'post_category_status_activity_idx',
@@ -491,8 +488,6 @@ export const tables: TableModel[] = [
         name: 'post_status_pinned_activity_idx',
         columns: ['status', 'pinned', 'lastActivityAt', 'id'],
       },
-      { name: 'post_pinned_idx', columns: ['pinned'] },
-      { name: 'post_last_activity_at_idx', columns: ['lastActivityAt'] },
     ],
   },
   {
@@ -513,7 +508,6 @@ export const tables: TableModel[] = [
       now('createdAt', 'created_at'),
     ],
     indexes: [
-      { name: 'reply_post_id_idx', columns: ['postId'] },
       { name: 'reply_post_status_floor_idx', columns: ['postId', 'status', 'floor'] },
       { name: 'reply_author_id_idx', columns: ['authorId'] },
       { name: 'reply_post_floor_unique', columns: ['postId', 'floor'], unique: true },
@@ -558,6 +552,8 @@ export const tables: TableModel[] = [
     ],
     indexes: [
       { name: 'report_status_idx', columns: ['status'] },
+      // Admin report queue: WHERE status=? ORDER BY created_at DESC (P1-2).
+      { name: 'report_status_created_idx', columns: ['status', 'createdAt'] },
       {
         name: 'report_reporter_target_status_idx',
         columns: ['reporterId', 'targetType', 'targetId', 'status'],
@@ -577,9 +573,7 @@ export const tables: TableModel[] = [
       now('createdAt', 'created_at'),
     ],
     indexes: [
-      { name: 'notification_user_id_idx', columns: ['userId'] },
       { name: 'notification_read_at_idx', columns: ['readAt'] },
-      { name: 'notification_user_read_idx', columns: ['userId', 'readAt'] },
       {
         name: 'notification_user_read_created_idx',
         columns: ['userId', 'readAt', 'createdAt'],
@@ -671,6 +665,11 @@ export const tables: TableModel[] = [
     indexes: [
       { name: 'point_transaction_user_idx', columns: ['userId'] },
       { name: 'point_transaction_created_idx', columns: ['createdAt'] },
+      // Points history: WHERE user_id=? ORDER BY created_at DESC (P1-2).
+      {
+        name: 'point_transaction_user_created_idx',
+        columns: ['userId', 'createdAt'],
+      },
     ],
   },
   {
@@ -709,7 +708,6 @@ export const tables: TableModel[] = [
         columns: ['userId', 'titleId'],
         unique: true,
       },
-      { name: 'user_title_user_idx', columns: ['userId'] },
     ],
   },
   {

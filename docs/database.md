@@ -279,6 +279,9 @@ DATABASE_URL=postgres://… pnpm db:backup        # pg_dump 包装
   `report(reporter_id, target_type, target_id, status)` 支撑过期清理、通知筛选与
   举报去重；每小时维护任务清理过期 verification、过期 90 天的启动器令牌，以及已过期
   的昵称保留记录。
+  索引清理原则：单列索引只在其不是更宽复合索引的前缀且确有独立查询时保留
+  （如 2027-01 清理掉的 9 个前缀/布尔冗余索引，删除前逐一用
+  `EXPLAIN QUERY PLAN` 确认无查询退化）。
 - **迁移顺序**：生产迁移前先备份；MySQL/PostgreSQL 的大表 DDL 建议在维护窗口执行。
 - **连接池**：多实例部署时按 `实例数 × DB_POOL_MAX` 估算数据库连接上限。
 - **SQLite 并发**：单进程内顶层事务会串行执行（单连接、单写者）；需要高并发写入时
