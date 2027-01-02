@@ -2,6 +2,7 @@ import {
   BadRequestException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import {
@@ -66,6 +67,7 @@ export interface TextureReviewView {
  */
 @Injectable()
 export class TextureService {
+  private readonly logger = new Logger(TextureService.name);
   constructor(
     private readonly config: AppConfigService,
     private readonly db: DbService,
@@ -278,6 +280,29 @@ export class TextureService {
       throw new NotFoundException('纹理不存在');
     }
     await this.db.db.delete(skinTable).where(eq(skinTable.id, id));
+    // Textures are content-addressed: identical bytes share one backing file
+    // across every row that uploaded them. Only unlink the file once no other
+    // row still references the path, otherwise deleting one player's copy would
+    // silently break another player's texture.
+    const remaining =
+      (
+        await this.db.db
+          .select({ remaining: count() })
+          .from(skinTable)
+          .where(eq(skinTable.filePath, row.filePath))
+      )[0]?.remaining ?? 0;
+    if (remaining === 0) {
+      await fs.unlink(this.absoluteTexturePath(row.filePath)).catch((error: unknown) => {
+        // A missing file is fine (already cleaned up); anything else is worth a
+        // log line but must not fail the delete the user asked for.
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+          this.logger.warn(
+            { err: error, filePath: row.filePath },
+            'failed to remove orphaned texture file',
+          );
+        }
+      });
+    }
     return { deleted: true };
   }
   async listForReview(

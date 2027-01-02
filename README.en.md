@@ -27,9 +27,16 @@ supported in production.
 > server side of that protocol and unifies game accounts with forum accounts.
 
 [![CI](https://github.com/Logist1024/MCSerAuth/actions/workflows/ci.yml/badge.svg)](https://github.com/Logist1024/MCSerAuth/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Logist1024/MCSerAuth)](https://github.com/Logist1024/MCSerAuth/releases)
+![Status](https://img.shields.io/badge/status-under%20re--review-orange)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Node.js](https://img.shields.io/badge/node-%E2%89%A526-brightgreen)
+
+> [!WARNING]
+> **Release status: on hold / under re-review.** While preparing the official
+> launch we identified issues that need re-checking; the previous v1.0.0 release
+> (GitHub Release and tag) has been **withdrawn**. The project is currently in a
+> **review / cleanup phase** and is not published as an official release — **do
+> not use it in production** until the re-check is complete.
 
 | Home                                                                                      | Forum                                                                    |
 | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -111,6 +118,20 @@ curl -b jar.txt http://localhost:8000/api/auth/get-session
 Once deployed for real players, hand them
 [`docs/player-guide.md`](docs/player-guide.md) (external-login steps and FAQ for
 HMCL / PCL2 / Prism Launcher).
+
+### Deploying (two paths)
+
+Production offers two paths, both under the same `.env` constraints (real
+`https://` origins for `APP_URL`/`AUTH_URL`, `COOKIE_SECURE=true`; a
+misconfiguration aborts startup):
+
+- **From source (default):** install Node 26 + pnpm on a VPS and follow the
+  runbook in [`docs/deploy.md`](docs/deploy.md) §2 (pm2 + Caddy + cron);
+- **Docker (optional):** `docker compose up -d --build` to build the single
+  image, or pull the prebuilt image the release workflow publishes to GHCR
+  (`docker pull ghcr.io/logist1024/mcserauth:<tag>`) — see
+  [`docs/deploy.md`](docs/deploy.md) §9. Pushing a `v*` tag builds the image and
+  creates a GitHub Release automatically.
 
 ## Topology
 

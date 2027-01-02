@@ -222,18 +222,19 @@ Lax 只按「站点」而非「源」判定。`example.com` 与 `auth.example.co
 全部变量由 [env.ts](../apps/server/src/config/env.ts) 在启动时用 zod 校验，**配错直接启动失败**，
 不做运行期兜底。下表是必须相对开发默认值改动的项。
 
-| 变量                                     | 生产值                                             | 为什么                                                                                                                                                                                                          |
-| ---------------------------------------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`                               | `production`                                       | 触发下面的强校验；pino 输出 JSON                                                                                                                                                                                |
-| `COOKIE_SECURE`                          | `true`                                             | **生产必填**，否则启动失败；Cookie 走 Secure/HttpOnly/SameSite=Lax                                                                                                                                              |
-| `BETTER_AUTH_SECRET`                     | `openssl rand -base64 48` 的输出                   | ≥32 字符，**不能用开发默认值**（启动即报错）；也是 SMTP 密码的加密密钥，换值会让已存密码解不开                                                                                                                  |
-| `APP_URL` / `AUTH_URL`                   | 两个真实 https 源                                  | CORS 与 OriginGuard 白名单来源；必须同注册域（§1）。**回环地址（localhost / 127.0.0.1 / ::1 / 0.0.0.0）在生产启动即报错**，否则验证邮件会生成 `http://localhost:8000/...` 链接                                  |
-| `CONSOLE_KEY`                            | `openssl rand -base64 32`（或留空禁用 `/console`） | ≥16 字符                                                                                                                                                                                                        |
-| `DATABASE_URL`                           | 目标库连接串                                       | 方言由协议自动识别；`DB_DIALECT` 只在需要显式覆盖时设置，冲突即失败                                                                                                                                             |
-| `DB_SSL`                                 | 跨机/托管库设 `true`                               | 运行时与迁移/备份脚本共用同一语义                                                                                                                                                                               |
-| `LOG_LEVEL`                              | `info`                                             | 见 §6；`debug` 会打印请求级细节                                                                                                                                                                                 |
-| `MAIL_PROVIDER` / `MAIL_FROM` / `SMTP_*` | 真实发件配置                                       | `console` 只把邮件打进日志（生产启动时输出 `warn` 提示）；发件配置也可在 `/console` 覆盖，SMTP 密码加密存储。`SMTP_REQUIRE_TLS` 默认 `true`（非 465 端口强制 STARTTLS，防明文回退；仅可信内网中继才设 `false`） |
-| `UPLOAD_DIR`                             | 默认 `./data/uploads` 或显式目录                   | 皮肤/披风/帖子图片/站点图标的落盘位置，属**需备份的第二个数据体**                                                                                                                                               |
+| 变量                                     | 生产值                                             | 为什么                                                                                                                                                                                                                 |
+| ---------------------------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                               | `production`                                       | 触发下面的强校验；pino 输出 JSON                                                                                                                                                                                       |
+| `COOKIE_SECURE`                          | `true`                                             | **生产必填**，否则启动失败；Cookie 走 Secure/HttpOnly/SameSite=Lax                                                                                                                                                     |
+| `BETTER_AUTH_SECRET`                     | `openssl rand -base64 48` 的输出                   | ≥32 字符，**不能用开发默认值**（启动即报错）；也是 SMTP 密码的加密密钥，换值会让已存密码解不开                                                                                                                         |
+| `APP_URL` / `AUTH_URL`                   | 两个真实 https 源                                  | CORS 与 OriginGuard 白名单来源；必须同注册域（§1）。**回环地址（localhost / 127.0.0.1 / ::1 / 0.0.0.0）在生产启动即报错**，否则验证邮件会生成 `http://localhost:8000/...` 链接；**非 `https://` 的协议同样启动即报错** |
+| `CONSOLE_KEY`                            | `openssl rand -base64 32`（或留空禁用 `/console`） | ≥16 字符                                                                                                                                                                                                               |
+| `DATABASE_URL`                           | 目标库连接串                                       | 方言由协议自动识别；`DB_DIALECT` 只在需要显式覆盖时设置，冲突即失败                                                                                                                                                    |
+| `DB_SSL`                                 | 跨机/托管库设 `true`                               | 运行时与迁移/备份脚本共用同一语义                                                                                                                                                                                      |
+| `LOG_LEVEL`                              | `info`                                             | 见 §6；`debug` 会打印请求级细节                                                                                                                                                                                        |
+| `HOST`                                   | `127.0.0.1`（裸机）/ `0.0.0.0`（容器）             | HTTP 监听地址，默认 `0.0.0.0`。裸机设 `127.0.0.1` 让 8000 只经本机 Caddy/Nginx 反代可达；容器内保持 `0.0.0.0` 以便宿主机/反代访问                                                                                      |
+| `MAIL_PROVIDER` / `MAIL_FROM` / `SMTP_*` | 真实发件配置                                       | `console` 只把邮件打进日志（生产启动时输出 `warn` 提示）；发件配置也可在 `/console` 覆盖，SMTP 密码加密存储。`SMTP_REQUIRE_TLS` 默认 `true`（非 465 端口强制 STARTTLS，防明文回退；仅可信内网中继才设 `false`）        |
+| `UPLOAD_DIR`                             | 默认 `./data/uploads` 或显式目录                   | 皮肤/披风/帖子图片/站点图标的落盘位置，属**需备份的第二个数据体**                                                                                                                                                      |
 
 > **发件方式不会因填写 SMTP 参数而自动切换**：仅在 `/console` 填写 SMTP 主机/账号/密码时，
 > 必须把「发件方式」显式设为 SMTP（或设置 `MAIL_PROVIDER=smtp`），否则邮件只会写入服务端
@@ -407,6 +408,26 @@ docker compose logs -f                 # 观察迁移与启动日志
   `no-new-privileges:true`、`mem_limit: 1g`（两进程余量充足）与
   json-file 日志轮转（`max-size: 10m` × 5 份，防日志盘无限增长）。
 
+### 9.1.1 直接用预构建镜像（推荐，避免本机构建）
+
+推送 `v*` tag 后，[`.github/workflows/release.yml`](../.github/workflows/release.yml)
+会把镜像发布到 GHCR（`ghcr.io/logist1024/mcserauth`），无需在目标机准备构建链，也
+避开 `better-sqlite3`/`sharp` 等原生模块的本地编译。把 `docker-compose.yml` 里的
+`build: .` 换成固定版本的 `image:` 即可：
+
+```bash
+# docker-compose.yml 里：注释掉 `build: .`，改用固定版本（不要用 latest，避免漂移）
+#   image: ghcr.io/logist1024/mcserauth:1.0.1
+docker login ghcr.io -u <你的GitHub用户名>   # 包为私有时才需要；公开包可匿名拉取
+docker compose pull
+docker compose up -d
+```
+
+- 镜像标签：`v1.0.1` 会同时产出 `1.0.1` / `1.0` / `1` / `latest`，**生产请固定到具体版本号**。
+- 首次发布后 GHCR 包默认是**私有**的：到 GitHub 该包的 Settings 改为 Public，或在目标机
+  `docker login ghcr.io` 用带 `read:packages` 的 token 拉取。
+- 架构：默认只构建 `linux/amd64`；`arm64` 主机请自行构建或修改 workflow 的 `platforms`。
+
 ### 9.2 与裸机方案的差异（运维速查）
 
 | 操作       | pm2 方案                         | Docker 方案                                                                                                                                                                                       |
@@ -447,11 +468,21 @@ pm2 restart mcserauth-server mcserauth-web
 curl -s https://auth.example.com/health/ready   # 冒烟：checks.database = "up"
 ```
 
-**Docker 方案：**
+**Docker 方案（本地构建）：**
 
 ```bash
 cd /opt/mcserauth && git pull && docker compose up -d --build
 docker compose logs -f                          # 观察 entrypoint 的迁移与启动日志
+```
+
+**Docker 方案（GHCR 预构建镜像，见 §9.1.1）：** 用 `image:` 方式时无需 `git pull`，
+改 compose 里的镜像版本后拉取重建即可：
+
+```bash
+cd /opt/mcserauth
+# 编辑 docker-compose.yml，把 image: ghcr.io/logist1024/mcserauth:<新版本> 更新到目标 tag
+docker compose pull && docker compose up -d
+docker compose logs -f
 ```
 
 **Docker 路径的迁移前备份要手动补**（entrypoint 不做）：

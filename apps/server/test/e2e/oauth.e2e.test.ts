@@ -517,3 +517,13 @@ test('banning a user revokes their live tokens immediately', async () => {
   // Revocation (from the ban) wins over the banned check: 401, not 403.
   expect(staleRefresh.status).toBe(401);
 });
+
+test('rejects over-length protocol fields before they reach the service', async () => {
+  // MaxLength on the DTO turns a megabyte-scale field into a 400 at the pipe,
+  // instead of letting it flow into signatures / token lookups.
+  const res = await ctx
+    .request()
+    .post('/api/oauth/authenticate')
+    .send({ token: 'x'.repeat(5000) });
+  expect(res.status).toBe(400);
+});

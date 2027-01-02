@@ -1,10 +1,12 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { eq } from 'drizzle-orm';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import sharp from 'sharp';
 import { UploadQuotaService } from '../src/common/services/upload-quota.service.js';
 import { TextureService } from '../src/modules/profiles/texture.service.js';
 import { createProgressService } from './helpers/growth.js';
-import { player, user } from '../src/db/schema/index.js';
+import { player, skin, user } from '../src/db/schema/index.js';
 import { createTestContext, type TestContext } from './helpers/db.js';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 const PLAYER_UUID = 'c'.repeat(32);
@@ -64,6 +66,64 @@ describe('TextureService', () => {
     expect(await textures.delete(playerRow, upload.id)).toEqual({ deleted: true });
     expect((await textures.getTextures(playerRow)).skins).toHaveLength(0);
     expect((await textures.buildGameProfile(playerRow)).properties).toBeUndefined();
+  });
+  it('removes the backing file when the last row referencing it is deleted', async () => {
+    const playerRow = (
+      await ctx.db.db.select().from(player).where(eq(player.uuid, PLAYER_UUID))
+    )[0];
+    if (playerRow === undefined) {
+      throw new Error('missing player');
+    }
+    const upload = await textures.upload(
+      playerRow,
+      'skin',
+      { buffer: await png(64, 64) } as Express.Multer.File,
+      'slim',
+    );
+    const row = (await ctx.db.db.select().from(skin).where(eq(skin.id, upload.id)))[0];
+    if (row === undefined) {
+      throw new Error('missing skin row');
+    }
+    const absolute = path.resolve(ctx.config.uploadDir, row.filePath);
+    expect(existsSync(absolute)).toBe(true);
+    await textures.delete(playerRow, upload.id);
+    expect(existsSync(absolute)).toBe(false);
+  });
+  it('keeps the shared file while another row still references the same bytes', async () => {
+    const mine = (await ctx.db.db.select().from(player).where(eq(player.uuid, PLAYER_UUID)))[0];
+    const other = (
+      await ctx.db.db.select().from(player).where(eq(player.uuid, OTHER_PLAYER_UUID))
+    )[0];
+    if (mine === undefined || other === undefined) {
+      throw new Error('missing player');
+    }
+    // Same bytes → same content-addressed path shared by two different players.
+    const bytes = await png(64, 64);
+    const upA = await textures.upload(
+      mine,
+      'skin',
+      { buffer: bytes } as Express.Multer.File,
+      'slim',
+    );
+    const upB = await textures.upload(
+      other,
+      'skin',
+      { buffer: bytes } as Express.Multer.File,
+      'slim',
+    );
+    const rowA = (await ctx.db.db.select().from(skin).where(eq(skin.id, upA.id)))[0];
+    const rowB = (await ctx.db.db.select().from(skin).where(eq(skin.id, upB.id)))[0];
+    if (rowA === undefined || rowB === undefined) {
+      throw new Error('missing skin row');
+    }
+    expect(rowA.filePath).toBe(rowB.filePath);
+    const absolute = path.resolve(ctx.config.uploadDir, rowA.filePath);
+    expect(existsSync(absolute)).toBe(true);
+    // Deleting one player's copy must not break the other player's texture.
+    await textures.delete(mine, upA.id);
+    expect(existsSync(absolute)).toBe(true);
+    await textures.delete(other, upB.id);
+    expect(existsSync(absolute)).toBe(false);
   });
   it("does not let a player activate or delete another player's texture", async () => {
     const mine = (await ctx.db.db.select().from(player).where(eq(player.uuid, PLAYER_UUID)))[0];

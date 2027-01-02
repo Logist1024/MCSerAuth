@@ -10,7 +10,13 @@
 # 完整说明见 docs/deploy.md 的 Docker 章节。
 
 # syntax=docker/dockerfile:1
-ARG NODE_IMAGE=node:26-slim
+# Base image pinned to the multi-arch manifest-list digest of node:26-slim
+# (resolved and cross-checked against three independent registry mirrors on
+# 2027-01-02). Pinning makes builds reproducible and immune to tag drift;
+# Dependabot's docker ecosystem (.github/dependabot.yml) will open a PR when
+# the upstream tag points at a newer digest. To refresh manually:
+#   docker buildx imagetools inspect node:26-slim
+ARG NODE_IMAGE=node:26-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e
 ARG PNPM_VERSION=9.15.9
 
 # ---------------------------------------------------------------------------
@@ -26,7 +32,11 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
-RUN pnpm install --frozen-lockfile
+# Persist pnpm's content-addressable store across builds so repeated local /
+# CI builds do not re-download every tarball. Cache mounts are not part of the
+# final image, only the build workspace.
+RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
+  pnpm install --frozen-lockfile
 
 COPY . .
 

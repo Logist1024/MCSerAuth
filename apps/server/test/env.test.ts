@@ -40,6 +40,17 @@ describe('validateEnv production guards', () => {
     }
   });
 
+  it('rejects non-https APP_URL / AUTH_URL in production', () => {
+    for (const insecure of ['http://example.com', 'http://auth.example.com']) {
+      expect(() => validateEnv({ ...PRODUCTION_BASE, APP_URL: insecure }), insecure).toThrow(
+        /APP_URL must use https:\/\/ in production/,
+      );
+      expect(() => validateEnv({ ...PRODUCTION_BASE, AUTH_URL: insecure }), insecure).toThrow(
+        /AUTH_URL must use https:\/\/ in production/,
+      );
+    }
+  });
+
   it('keeps loopback URLs legal outside production', () => {
     expect(() =>
       validateEnv({ APP_URL: 'http://localhost:3000', AUTH_URL: 'http://localhost:8000' }),

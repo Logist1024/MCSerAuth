@@ -21,9 +21,14 @@ HMCL / PCL2 / Prism Launcher 填一个认证地址即可外置登录；社区侧
 > 认证服务器地址即可登录。本项目实现该协议的服务端，并把游戏账号与论坛账号合二为一。
 
 [![CI](https://github.com/Logist1024/MCSerAuth/actions/workflows/ci.yml/badge.svg)](https://github.com/Logist1024/MCSerAuth/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/Logist1024/MCSerAuth)](https://github.com/Logist1024/MCSerAuth/releases)
+![Status](https://img.shields.io/badge/status-under%20re--review-orange)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 ![Node.js](https://img.shields.io/badge/node-%E2%89%A526-brightgreen)
+
+> [!WARNING]
+> **发布状态：暂缓 / 重新检查中。** 本项目在准备正式上线发布时，发现需要重新检查的问题；
+> 原 v1.0.0 的发布（GitHub Release 与 tag）已**撤回**。项目当前处于**复核整理阶段**，
+> 暂不作为正式版本对外发布，**请勿用于生产**——待重新检查完成后再行发布。
 
 | 首页                                                                    | 论坛                                                      |
 | ----------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -95,6 +100,17 @@ curl -b jar.txt http://localhost:8000/api/auth/get-session
 
 部署给玩家使用后，把 [`docs/player-guide.md`](docs/player-guide.md) 发给玩家即可
 （HMCL / PCL2 / Prism Launcher 三端外置登录步骤与常见问题）。
+
+### 部署上线（两条路径）
+
+生产部署提供两条路径，均以同一套 `.env` 约束为前提（`APP_URL`/`AUTH_URL` 用真实
+`https://` 源、`COOKIE_SECURE=true`，配错启动即失败）：
+
+- **源码部署（默认）**：VPS 装 Node 26 + pnpm，按 [`docs/deploy.md`](docs/deploy.md)
+  §2 的 runbook 用 pm2 + Caddy + cron 起服务；
+- **Docker 部署（可选）**：`docker compose up -d --build` 构建单镜像，或直接拉取
+  发布流水线推送到 GHCR 的预构建镜像（`docker pull ghcr.io/logist1024/mcserauth:<tag>`），
+  见 [`docs/deploy.md`](docs/deploy.md) §9。推送 `v*` tag 会自动构建镜像并创建 Release。
 
 ## 接入拓扑
 

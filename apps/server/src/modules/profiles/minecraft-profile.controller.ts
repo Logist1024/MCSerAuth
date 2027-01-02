@@ -177,7 +177,10 @@ export class MinecraftProfileController {
     // body (a literal "{}") and signature validation never ran.
     const data = await this.textures.readSignedTexture(id, expires, signature);
     response.setHeader('Content-Type', 'image/png');
-    response.setHeader('Cache-Control', 'private, max-age=60');
+    // Textures are content-addressed and never mutated in place, so the bytes
+    // behind an id are immutable. Cache aggressively to keep launchers/servers
+    // from re-fetching; the signed URL only bounds who may fetch, not freshness.
+    response.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
     response.status(HttpStatus.OK).send(data);
   }
 }

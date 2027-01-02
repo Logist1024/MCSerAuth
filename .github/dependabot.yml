@@ -17,3 +17,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  # Tracks the node:26-slim base image in the root Dockerfile so base-image
+  # security updates arrive as PRs alongside the npm / Actions updates.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly

@@ -33,6 +33,13 @@ const dialectFromEnv = z.preprocess(
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().min(1).max(65535).default(8000),
+  /**
+   * Bind address for the HTTP server. `0.0.0.0` (default) is required inside
+   * containers and behind a separate host reverse proxy that reaches the
+   * container; set `127.0.0.1` on bare metal so the API is only reachable
+   * through the local Caddy/Nginx.
+   */
+  HOST: z.string().min(1).default('0.0.0.0'),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
 
   /** Public site origin (T2: site domain and auth domain are configured separately). */
@@ -153,9 +160,15 @@ export function validateEnv(input: Record<string, unknown>): AppEnv {
       ['APP_URL', env.APP_URL],
       ['AUTH_URL', env.AUTH_URL],
     ] as const) {
-      const hostname = new URL(value).hostname.replace(/^\[/, '').replace(/\]$/, '');
+      const url = new URL(value);
+      const hostname = url.hostname.replace(/^\[/, '').replace(/\]$/, '');
       if (['localhost', '127.0.0.1', '::1', '0.0.0.0'].includes(hostname)) {
         throw new Error(`${name} must not point at a loopback address in production.`);
+      }
+      // Secure/HttpOnly cookies and OAuth redirects assume TLS termination;
+      // a plain-http origin would silently downgrade them. docs/security.md §2.
+      if (url.protocol !== 'https:') {
+        throw new Error(`${name} must use https:// in production (got ${url.protocol}).`);
       }
     }
     // Deliberately a warning, not an error: first deployments may legitimately

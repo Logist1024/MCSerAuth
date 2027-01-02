@@ -20,9 +20,13 @@
 
 ## 2. 传输与端口暴露
 
-- 生产**必须 HTTPS**：域名 + 反代 TLS（`deploy/Caddyfile` 自动签发 Let's Encrypt）；
-- Node 进程监听全网卡且无 `HOST` 变量，**8000/3000 必须在防火墙边界关闭**，
-  否则绕过 Caddy 的 TLS 与安全头直接暴露；
+- 生产**必须 HTTPS**：域名 + 反代 TLS（`deploy/Caddyfile` 自动签发 Let's Encrypt）。
+  生产环境启动时强校验 `APP_URL` / `AUTH_URL`：既拒绝回环地址，也拒绝非 `https://`
+  的协议（`apps/server/src/config/env.ts`），从启动层面杜绝把 Secure Cookie 与 OAuth
+  回调降级到明文；
+- HTTP 监听地址由 `HOST` 控制（默认 `0.0.0.0`）。**裸机部署应设 `HOST=127.0.0.1`**，
+  让 8000 只经本机 Caddy/Nginx 反代可达；即便如此，8000/3000 仍必须在防火墙边界
+  关闭，否则绕过 Caddy 的 TLS 与安全头直接暴露；
 - Express 配置 `trust proxy = 1`，只信任一跳代理；Next SSR 在
   `apps/web/lib/server-api.ts` 中把入站 `X-Forwarded-For` 透传给 Nest，因此
   经 `Caddy → Next/Nest` 的请求按真实客户端 IP 计数。8000 若直接暴露公网，

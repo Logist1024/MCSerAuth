@@ -29,8 +29,8 @@ const actor: AdminActor = {
 
 /** getUserSummary only needs the aggregate getters; return empty maps. */
 const progressStub = {
-  badgesFor: async (): Promise<Map<string, never>> => new Map(),
-  walletsFor: async (): Promise<Map<string, never>> => new Map(),
+  badgesFor: async (): Promise<Map<string, never>> => new Map<string, never>(),
+  walletsFor: async (): Promise<Map<string, never>> => new Map<string, never>(),
 } as unknown as ProgressService;
 
 async function makeService(ctx: TestContext): Promise<AdminForumService> {
@@ -114,7 +114,7 @@ describe('AdminForumService banUser and handleReport (P1-7)', () => {
     const settled = results.map((result) => result.status);
     expect(settled.sort()).toEqual(['fulfilled', 'rejected']);
     const rejected = results.find((result) => result.status === 'rejected') as
-      PromiseRejectedResult<unknown> | undefined;
+      PromiseRejectedResult | undefined;
     expect(rejected?.reason).toBeInstanceOf(ConflictException);
 
     const reports = await ctx.db.db.select().from(reportTable);

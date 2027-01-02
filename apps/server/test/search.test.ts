@@ -53,4 +53,31 @@ describe('containsIgnoreCase', () => {
 
     expect(rows).toHaveLength(0);
   });
+
+  it('treats % and _ as literals, not wildcards', async () => {
+    await ctx.db.insertReturning(user, {
+      id: 'search-literal',
+      email: 'literal@example.com',
+      name: '100%_off',
+    });
+    await ctx.db.insertReturning(user, {
+      id: 'search-plain',
+      email: 'plain@example.com',
+      name: 'Plain',
+    });
+
+    // Without escaping, '%' would match every row and '_' would match any
+    // single character; both must instead match only the literal text.
+    const percent = await ctx.db.db
+      .select({ id: user.id })
+      .from(user)
+      .where(containsIgnoreCase(user.name, '%'));
+    const underscore = await ctx.db.db
+      .select({ id: user.id })
+      .from(user)
+      .where(containsIgnoreCase(user.name, '_'));
+
+    expect(percent.map((row) => row.id)).toEqual(['search-literal']);
+    expect(underscore.map((row) => row.id)).toEqual(['search-literal']);
+  });
 });

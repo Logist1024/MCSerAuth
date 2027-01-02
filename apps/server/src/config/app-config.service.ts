@@ -30,6 +30,10 @@ export class AppConfigService {
     return this.value.PORT;
   }
 
+  get host(): string {
+    return this.value.HOST;
+  }
+
   get logLevel(): AppEnv['LOG_LEVEL'] {
     return this.value.LOG_LEVEL;
   }

@@ -3,8 +3,11 @@
 格式参考 [Keep a Changelog](https://keepachangelog.com/)；提交遵循 Conventional
 Commits，括号内为提交短哈希，可直接在 GitHub 上跳转。
 
-- [v1.0.0](https://github.com/Logist1024/MCSerAuth/releases/tag/v1.0.0)（2026-11-28）：
-  首个公开发布版本——1.x 功能齐备基线（M0–M4.5）与发布整备的全部内容。
+> **发布状态：暂缓 / 重新检查中。** 原 v1.0.0 的发布已撤回（GitHub Release 与 tag
+> 均已删除）；项目重新检查后再决定是否发布，下方 v1.0.0 小节仅作历史变更记录保留。
+
+- v1.0.0（2026-11-28，已撤回）：原计划的首个发布版本——1.x 功能齐备基线（M0–M4.5）
+  与发布整备的全部内容；该发布已撤回，待重新检查。
 - `Unreleased` 收录 v1.0.0 之后的变更。
 - 说明：开发阶段曾内部使用过 v1.0.0（2026-10-31，`b07c854`）与 v1.1.0（2026-11-14，
   `e5fed72`）两个里程碑编号，但均未公开发布过 tag 或 Release；自正式发布起统一
@@ -13,9 +16,31 @@ Commits，括号内为提交短哈希，可直接在 GitHub 上跳转。
 
 ## Unreleased
 
-暂无。
+### Added（新增）
 
-## v1.0.0 — 首个公开发布（2026-11-28）
+- 发布流水线：`.github/workflows/release.yml` 在推送 `v*` tag 时构建单镜像并推送到
+  GHCR（`ghcr.io/logist1024/mcserauth`），同时自动创建 GitHub Release；Dependabot
+  新增 docker 生态，跟踪基础镜像更新。Dockerfile 基础镜像改为按 manifest-list
+  digest 固定（可复现构建），由 Dependabot 在 digest 变化时提 PR。
+- `HOST` 环境变量：可指定 HTTP 监听地址（默认 `0.0.0.0`；裸机部署可设 `127.0.0.1`，
+  只经本机 Caddy/Nginx 暴露）。
+
+### Changed（变更）
+
+- 纹理文件随记录删除而清理：内容寻址的共享文件在最后一个引用被删除后才 `unlink`，
+  既避免孤儿文件堆积，也不会误删其他玩家仍在使用的同一文件。
+- 纹理下载响应改为 `Cache-Control: public, max-age=31536000, immutable`（内容不可变）。
+- 管理端关键词搜索与论坛搜索一致地转义 `%` / `_` / `\`，`%` 不再被当作通配符。
+
+### Fixed（修复）
+
+- `pnpm typecheck` 红灯：`apps/server/test/admin-forum.service.test.ts` 的类型错误
+  （`new Map()` 缺泛型、非法的 `PromiseRejectedResult<unknown>`）。
+- 生产环境现在拒绝非 `https://` 的 `APP_URL` / `AUTH_URL`（此前只拒回环地址），
+  与 `docs/security.md` §2 一致。
+- OAuth 请求 DTO 为字符串字段补充 `@MaxLength` 上限，避免超大字段绕过 1 MB body 限制。
+
+## v1.0.0 — 已撤回，待重新检查（2026-11-28）
 
 > 项目首个公开版本即「功能齐备 + 生产整备」版本：注册协议、论坛、成长体系、
 > 三库支持、OAuth SSO、可选 Docker 部署全部就绪。

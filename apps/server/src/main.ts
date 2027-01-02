@@ -13,7 +13,7 @@ async function bootstrap(): Promise<void> {
   const app = await createServerApp();
   const config = app.get(AppConfigService);
   registerUnhandledRejectionLogging(app.get(Logger));
-  await app.listen(config.port);
+  await app.listen(config.port, config.host);
   app
     .get(Logger)
     .log(`MCSerAuth server ready at ${config.authUrl} — API under /api, OpenAPI at /docs`);
