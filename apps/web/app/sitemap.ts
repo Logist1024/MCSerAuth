@@ -2,10 +2,11 @@ import type { ForumCategory, ForumPostSummary, Paginated } from '@mcserauth/shar
 import type { MetadataRoute } from 'next';
 import { unstable_cache } from 'next/cache';
 import { publicApiFetch } from '@/lib/server-api';
+import { siteBaseUrl } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
 
-const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000';
+const BASE_URL = siteBaseUrl();
 
 function flatten(categories: ForumCategory[]): ForumCategory[] {
   return categories.flatMap((category) => [category, ...flatten(category.children)]);

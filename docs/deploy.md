@@ -238,8 +238,9 @@ Lax 只按「站点」而非「源」判定。`example.com` 与 `auth.example.co
 > 「仅写日志，不投递」。
 
 `apps/web/.env.local`：`NEXT_PUBLIC_API_BASE_URL=https://auth.example.com`、
-`NEXT_PUBLIC_SITE_URL=https://example.com`（sitemap/robots 用，无结尾斜杠）、
-可选 `CONSOLE_PATH=/console`。
+`NEXT_PUBLIC_SITE_URL=https://example.com`（仅本地开发需要；sitemap/robots 在请求时
+按 `APP_URL → NEXT_PUBLIC_SITE_URL → 默认值` 取站点地址，Docker 部署由运行时的
+`APP_URL` 覆盖，见 §9）、可选 `CONSOLE_PATH=/console`。
 
 TTL 类变量（`OAUTH_*`、`SESSION_JOIN_TTL_SECONDS`、`TEXTURE_URL_TTL_SECONDS`）保持默认即可，
 它们即协议暂定值的来源（见 `packages/shared/src/protocol/`）。
@@ -366,7 +367,9 @@ curl -s https://auth.example.com/health/ready   # checks.database = "up"
 不想装 Node/pnpm/pm2 时，可用仓库根目录的单镜像方案：server 与 web 同容器运行，
 `entrypoint` 先执行数据库迁移再拉起两个进程，任一进程退出即整体退出（交 Docker 重启）。
 与 pm2 方案共享同一套 env 约束（§1、§3 全部适用，含「单进程」内存态限流约束——
-**不要给该服务扩多副本**）。
+**不要给该服务扩多副本**）。sitemap/robots 的站点地址在**请求时**按
+`APP_URL → NEXT_PUBLIC_SITE_URL → 默认值` 解析，容器内设置 `APP_URL` 即可，
+无需重建镜像（`NEXT_PUBLIC_*` 是构建期内联，运行时改动不生效）。
 
 > **定位：Docker 是并存的第二条路径，不是默认路径的替代品。** 默认部署路径仍是上面的
 > 裸机 runbook——对目标读者（国内中小服主），装 Docker 引擎与理解镜像/卷/端口映射
