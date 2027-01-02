@@ -1,6 +1,6 @@
 # AGENTS.md — MCSerAuth 代理指南
 
-第三方 Minecraft 服务器的一体化论坛 + 外部登录认证系统。pnpm monorepo（Node 22，见 `.nvmrc`；corepack 启用 pnpm 9）。文档以中文为主。
+第三方 Minecraft 服务器的一体化论坛 + 外部登录认证系统。pnpm monorepo（Node 26，见 `.nvmrc`；pnpm 9，`npm install -g pnpm@9.15.9`）。文档以中文为主。
 
 ## 结构
 

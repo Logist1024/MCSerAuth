@@ -7,7 +7,7 @@
 # Prerequisites:
 #   - a dedicated unprivileged account (here: `deployer`) that can run pnpm
 #     (created in docs/deploy.md §2.1 step 1: `useradd -m -s /bin/bash deployer`)
-#   - corepack/pnpm on PATH for that account (`corepack enable` as deployer)
+#   - pnpm on PATH for that account (installed globally under /usr/local/bin)
 #   - mysqldump / pg_dump installed when the target engine is MySQL/PostgreSQL
 #   - shared log directory, writable by both the pm2 user and deployer:
 #     `mkdir -p /var/log/mcserauth && chown <pm2-user>:deployer /var/log/mcserauth
@@ -22,9 +22,8 @@
 #   sudo -u deployer cd /opt/mcserauth && pnpm db:backup -- --dry-run
 
 SHELL=/bin/bash
-# /home/deployer/.local/bin is where `corepack enable --install-directory` puts pnpm
-# for a non-root account (docs/deploy.md §2.1 step 1).
-PATH=/home/deployer/.local/bin:/usr/local/bin:/usr/bin:/bin
+# pnpm is installed globally under /usr/local/bin (docs/deploy.md §2.1 step 1).
+PATH=/usr/local/bin:/usr/bin:/bin
 MCSERAUTH_ROOT=/opt/mcserauth
 BACKUP_DIR=/opt/mcserauth/apps/server/data/backups
 RETENTION_DAYS=14

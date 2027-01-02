@@ -6,7 +6,7 @@
 >
 > **诚实声明（先读）**：本仓库的部署 runbook（[`docs/deploy.md`](deploy.md)）以 Linux 为准。
 > 下面所有 `pnpm` 层命令（`install` / `build` / `db:migrate` / `admin:grant` /
-> `db:backup`）与 Linux 完全一致，已在 Node 22 环境逐条实测通过；**Windows 特有步骤
+> `db:backup`）与 Linux 完全一致，已在 Node 26 环境验证；**Windows 特有步骤
 > （MSI 安装、NSSM 服务注册、Caddy 服务化、.bat 启动脚本）受验证环境所限未在实机
 > Windows 上跑过**，命令均来自 Node.js / NSSM / Caddy 官方文档，遇到问题请提 issue。
 > 宝塔面板以 Linux 版为主，其 Windows 版更新长期停滞（官方安装包已下架）；如果你
@@ -25,17 +25,16 @@
 - [ ] `APP_URL` 与 `AUTH_URL` 必须属于同一个注册域（例如 `example.com` +
       `auth.example.com`），否则 Cookie 跨站不带（详见 [`deploy.md`](deploy.md) §1）。
 
-## 1. 安装 Node.js 22 与 pnpm
+## 1. 安装 Node.js 26 与 pnpm
 
-1. 下载并安装 [Node.js 22 LTS MSI](https://nodejs.org/en/download)（一路默认即可；
+1. 下载并安装 [Node.js 26 LTS MSI](https://nodejs.org/en/download)（一路默认即可；
    建议勾选「Automatically install the necessary build tools」——万一 better-sqlite3
    没有匹配你 Node 版本的预编译包，需要它本地编译）。
-2. 开一个新的 **PowerShell（管理员）**，验证版本并启用 pnpm：
+2. 开一个新的 **PowerShell（管理员）**，验证版本并安装 pnpm（Node 26 不再自带 corepack）：
 
    ```powershell
-   node -v          # 应输出 v22.x
-   corepack enable
-   corepack prepare pnpm@9.15.9 --activate
+   node -v          # 应输出 v26.x
+   npm install -g pnpm@9.15.9
    pnpm -v          # 应输出 9.15.9（版本由 package.json 的 packageManager 锁定）
    ```
 

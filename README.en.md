@@ -29,7 +29,7 @@ supported in production.
 [![CI](https://github.com/Logist1024/MCSerAuth/actions/workflows/ci.yml/badge.svg)](https://github.com/Logist1024/MCSerAuth/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Logist1024/MCSerAuth)](https://github.com/Logist1024/MCSerAuth/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Node.js](https://img.shields.io/badge/node-%E2%89%A522-brightgreen)
+![Node.js](https://img.shields.io/badge/node-%E2%89%A526-brightgreen)
 
 | Home                                                                                      | Forum                                                                    |
 | ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
@@ -68,11 +68,11 @@ _Screenshots taken from a local `pnpm dev` instance (seed data + demo account)._
 
 ## Quick start
 
-Requires Node.js 22 (pinned in `.nvmrc`) and pnpm via corepack.
+Requires Node.js 26 (pinned in `.nvmrc`) and pnpm 9 (`npm install -g pnpm@9.15.9`).
 
 ```bash
 git clone https://github.com/Logist1024/MCSerAuth.git && cd MCSerAuth
-corepack enable                 # or use corepack pnpm <cmd>
+npm install -g pnpm@9.15.9       # provides pnpm (version pinned by package.json packageManager)
 pnpm install
 cp .env.example apps/server/.env   # optional: dev defaults work without it
 pnpm dev                           # the server migrates the database automatically on
@@ -218,7 +218,7 @@ their data lives and what a breach would mean.
 
 | Layer    | Choice                                                                                                    |
 | -------- | --------------------------------------------------------------------------------------------------------- |
-| Runtime  | Node.js 22 LTS · pnpm 9 · TypeScript 6 (full-repo ESM)                                                    |
+| Runtime  | Node.js 26 LTS · pnpm 9 · TypeScript 6 (full-repo ESM)                                                    |
 | Backend  | NestJS 12 · better-auth (accounts) · Drizzle ORM · SQLite / MySQL 8.0+ / PostgreSQL 16+                   |
 | Frontend | Next.js 16 App Router · React 19 (rendering only — all business logic lives in the NestJS API)            |
 | Contract | NestJS Swagger → `docs/openapi.json`; provisional protocol fields live in `packages/shared/src/protocol/` |
@@ -486,7 +486,7 @@ to `apps/web/.env.local` to activate.
 | [`docs/faq.md`](docs/faq.md)                             | Troubleshooting: common deployment & runtime problems                                |
 | [`docs/database.md`](docs/database.md)                   | Three-dialect config, schema workflow, migration / copy / backup                     |
 | [`docs/deploy.md`](docs/deploy.md)                       | Production runbook: VPS checklist, `.env` reference, backup & restore drills         |
-| [`docs/deploy-windows.md`](docs/deploy-windows.md)       | Windows path: Node 22 → NSSM services → Caddy 443 → Paper `.bat` setup               |
+| [`docs/deploy-windows.md`](docs/deploy-windows.md)       | Windows path: Node 26 → NSSM services → Caddy 443 → Paper `.bat` setup               |
 | [`docs/player-guide.md`](docs/player-guide.md)           | Player-facing: external-login steps and FAQ for HMCL / PCL2 / Prism Launcher         |
 | [`docs/security.md`](docs/security.md)                   | Security baseline: must-set items, CSP, rate limiting, password & token storage      |
 | [`docs/oauth-integration.md`](docs/oauth-integration.md) | OAuth SSO guide for sibling services: client registration, scopes, PKCE              |

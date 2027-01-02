@@ -14,7 +14,7 @@
   "homepage": "https://github.com/Logist1024/MCSerAuth#readme",
   "packageManager": "pnpm@9.15.9",
   "engines": {
-    "node": ">=22.0.0"
+    "node": ">=26.0.0"
   },
   "scripts": {
     "dev": "pnpm --filter @mcserauth/shared build && concurrently -k -n server,web -c cyan,magenta \"pnpm --filter @mcserauth/server dev\" \"pnpm --filter @mcserauth/web dev\"",
@@ -43,7 +43,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.0",
-    "@types/node": "^22.0.0",
+    "@types/node": "^26.0.0",
     "concurrently": "^10.0.7",
     "eslint": "^10.15.0",
     "eslint-config-prettier": "^10.1.8",
@@ -65,6 +65,9 @@
     ]
   },
   "pnpm": {
+    "neverBuiltDependencies": [
+      "better-sqlite3"
+    ],
     "overrides": {
       "body-parser": "^2.4.0",
       "multer": "^2.5.0",

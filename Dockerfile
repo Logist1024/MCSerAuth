@@ -10,7 +10,7 @@
 # 完整说明见 docs/deploy.md 的 Docker 章节。
 
 # syntax=docker/dockerfile:1
-ARG NODE_IMAGE=node:22-slim
+ARG NODE_IMAGE=node:26-slim
 ARG PNPM_VERSION=9.15.9
 
 # ---------------------------------------------------------------------------

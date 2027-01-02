@@ -4,7 +4,7 @@
 
 ## 环境准备
 
-- Node.js 22 LTS（仓库根 `.nvmrc` 已固定）+ corepack 启用的 pnpm。
+- Node.js 26（仓库根 `.nvmrc` 已固定）+ pnpm 9（`npm install -g pnpm@9.15.9`）。
 - 安装与启动步骤（clone → `pnpm install` → `db:migrate` → `pnpm dev`）见
   [README「快速开始」](README.md)；常用命令表与环境变量表也在 README。
 - 本仓库是 pnpm monorepo：`apps/server`（NestJS）、`apps/web`（Next.js）、

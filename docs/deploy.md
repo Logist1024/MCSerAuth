@@ -40,24 +40,20 @@ Lax 只按「站点」而非「源」判定。`example.com` 与 `auth.example.co
 
 ### 2.1 系统与应用
 
-- [ ] **1. 装运行时**（Node 大版本必须匹配 `.nvmrc` = 22）
+- [ ] **1. 装运行时**（Node 大版本必须匹配 `.nvmrc` = 26）
 
   ```bash
-  curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
+  curl -fsSL https://deb.nodesource.com/setup_26.x | sudo -E bash -
   sudo apt-get install -y nodejs caddy git
-  corepack enable                      # 提供 pnpm（版本由 package.json 的 packageManager 锁定）
+  sudo npm install -g pnpm@9.15.9      # pnpm 版本与 package.json 的 packageManager 保持一致
   ```
 
-  备份 cron 用的是独立低权限账号（下文 `deployer`），它也得能跑 pnpm。
-  先创建账号（若尚未创建），再给它一个自己的 corepack bin 目录：
+  备份 cron 用的是独立低权限账号（下文 `deployer`），全局安装的 pnpm 位于
+  `/usr/local/bin`，该账号可直接调用，无需额外配置：
 
   ```bash
   sudo useradd -m -s /bin/bash deployer      # 备份 cron 专用；已存在则跳过
-  sudo -u deployer mkdir -p ~/.local/bin
-  sudo -u deployer env HOME=/home/deployer sh -c 'corepack enable --install-directory /home/deployer/.local/bin'
   ```
-
-  `deploy/backup.cron` 的 `PATH` 需要相应包含 `/home/deployer/.local/bin`。
 
 - [ ] **2. 防火墙：只暴露 22/80/443**
 

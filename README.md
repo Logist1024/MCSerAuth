@@ -23,7 +23,7 @@ HMCL / PCL2 / Prism Launcher 填一个认证地址即可外置登录；社区侧
 [![CI](https://github.com/Logist1024/MCSerAuth/actions/workflows/ci.yml/badge.svg)](https://github.com/Logist1024/MCSerAuth/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/Logist1024/MCSerAuth)](https://github.com/Logist1024/MCSerAuth/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-![Node.js](https://img.shields.io/badge/node-%E2%89%A522-brightgreen)
+![Node.js](https://img.shields.io/badge/node-%E2%89%A526-brightgreen)
 
 | 首页                                                                    | 论坛                                                      |
 | ----------------------------------------------------------------------- | --------------------------------------------------------- |
@@ -55,11 +55,11 @@ _截图来自本地 `pnpm dev`（种子数据 + 演示账号）。_
 
 ## 快速开始
 
-要求：Node.js 22（`.nvmrc` 已固定）、corepack 可用的 pnpm。
+要求：Node.js 26（`.nvmrc` 已固定）、pnpm 9（`npm install -g pnpm@9.15.9`）。
 
 ```bash
 git clone https://github.com/Logist1024/MCSerAuth.git && cd MCSerAuth
-corepack enable                 # 或使用 corepack pnpm <cmd>
+npm install -g pnpm@9.15.9       # 提供 pnpm（版本由 package.json 的 packageManager 锁定）
 pnpm install
 cp .env.example apps/server/.env   # 可选：不复制也能跑（有开发默认值）
 pnpm dev                           # server 启动前自动迁移数据库（空库可直接跑），并拉起 web(:3000)
@@ -186,7 +186,7 @@ better-auth 的哈希形式存储（明文不可见），但数据库文件、�
 
 | 层     | 选型                                                                                     |
 | ------ | ---------------------------------------------------------------------------------------- |
-| 运行时 | Node.js 22 LTS · pnpm 9 · TypeScript 6（全仓 ESM）                                       |
+| 运行时 | Node.js 26 LTS · pnpm 9 · TypeScript 6（全仓 ESM）                                       |
 | 后端   | NestJS 12 · better-auth（账号）· Drizzle ORM · SQLite / MySQL 8.0+ / PostgreSQL 16+      |
 | 前端   | Next.js 16 App Router · React 19（只做渲染，业务全在后端）                               |
 | 契约   | NestJS Swagger → `docs/openapi.json`；协议暂定字段集中在 `packages/shared/src/protocol/` |
@@ -401,7 +401,7 @@ web 侧变量：`NEXT_PUBLIC_API_BASE_URL`（默认 `http://localhost:8000`）�
 | [`docs/faq.md`](docs/faq.md)                             | 故障排查：部署与运行时高频问题速查                                         |
 | [`docs/database.md`](docs/database.md)                   | 三库配置、schema 工作流、迁移/复制/备份                                    |
 | [`docs/deploy.md`](docs/deploy.md)                       | 生产部署 runbook：VPS 上线 checklist、生产 `.env` 逐项清单、备份与恢复演练 |
-| [`docs/deploy-windows.md`](docs/deploy-windows.md)       | Windows 服主路径：Node 22 → NSSM 服务 → Caddy 443 → Paper `.bat` 接入      |
+| [`docs/deploy-windows.md`](docs/deploy-windows.md)       | Windows 服主路径：Node 26 → NSSM 服务 → Caddy 443 → Paper `.bat` 接入      |
 | [`docs/player-guide.md`](docs/player-guide.md)           | 玩家侧：HMCL / PCL2 / Prism Launcher 三端外置登录步骤与常见问题            |
 | [`docs/security.md`](docs/security.md)                   | 安全基线：上线必配项、CSP、限流、密码与令牌存储                            |
 | [`docs/oauth-integration.md`](docs/oauth-integration.md) | 姊妹服务 OAuth SSO 接入指南：客户端注册、scope、PKCE                       |
