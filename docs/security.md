@@ -63,7 +63,7 @@ helmet 负责其余安全响应头（CSP 由上述中间件接管）：
 | Strict-Transport-Security    | `max-age=31536000; includeSubDomains`（helmet 默认） |
 | Referrer-Policy              | `no-referrer`（helmet 默认）                         |
 | X-Content-Type-Options       | `nosniff`                                            |
-| X-Frame-Options              | `SAMEORIGIN`（另有 CSP `frame-ancestors 'self'`）    |
+| X-Frame-Options              | `DENY`（与 CSP `frame-ancestors 'none'` 一致）       |
 | Cross-Origin-Opener-Policy   | `same-origin`                                        |
 | Cross-Origin-Resource-Policy | `cross-origin`（纹理分发需要）                       |
 
@@ -71,9 +71,10 @@ web 侧（`apps/web`）通过 `proxy.ts`（Next 16 的 proxy 文件约定）为�
 注入**按请求 nonce 的 CSP**，与 API 层策略对齐（纵深防御，所有用户可见 HTML 的出口
 都受保护）：
 
-- `script-src 'self' 'nonce-…'` + 第三方人机验证 origin（Turnstile / hCaptcha 脚本
-  由页面 bundle 在运行时动态注入，按 host 放行），dev 另加 `'unsafe-eval'`（React
-  调试需要）。
+- `script-src 'self' 'nonce-…' 'strict-dynamic'` + 第三方人机验证 origin
+  （Turnstile / hCaptcha 脚本由页面 bundle 在运行时动态注入，按 host 放行；
+  CSP3 浏览器下 host 白名单被 strict-dynamic 覆盖，仅作 CSP2 回退），
+  dev 另加 `'unsafe-eval'`（React 调试需要）。
 - `style-src 'self' 'unsafe-inline'`：React 的内联 `style` 属性无法携带 nonce。
 - `img-src 'self' data: blob: http: https:`：论坛 Markdown 允许作者任意外链图片，
   签名纹理 / 头像 URL 也指向 API 源。

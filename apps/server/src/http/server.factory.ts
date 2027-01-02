@@ -41,6 +41,9 @@ export async function createServerApp(): Promise<NestExpressApplication> {
       // for their inline styles/script, which helmet's static config can't do.
       contentSecurityPolicy: false,
       crossOriginResourcePolicy: { policy: 'cross-origin' },
+      // Match CSP frame-ancestors 'none' (P1-10): browsers follow the CSP, but
+      // a contradicting header invites confusion and legacy-client gaps.
+      frameguard: { action: 'deny' },
     }),
   );
   // Per-request CSP (src/common/csp.ts): strict nonce-based policy for the

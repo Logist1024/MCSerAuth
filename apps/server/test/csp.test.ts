@@ -27,6 +27,11 @@ describe('CSP policies', () => {
     expect(policy).not.toContain('unsafe-inline');
   });
 
+  it('forbids framing on both policies (P1-10: consistent with X-Frame-Options)', () => {
+    expect(strictCsp(generateCspNonce())).toContain("frame-ancestors 'none'");
+    expect(docsCsp()).toContain("frame-ancestors 'none'");
+  });
+
   it('allows the configured captcha providers by origin', () => {
     const policy = strictCsp(generateCspNonce());
 

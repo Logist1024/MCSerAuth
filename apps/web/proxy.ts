@@ -7,8 +7,10 @@ import type { NextRequest } from 'next/server';
  * already protects its responses, but :3000 is where all user-visible HTML
  * ships from.
  *
- * - `script-src` keeps the same host allowlist shape as the server (captcha
- *   loaders are injected at runtime, not via nonce'd framework scripts).
+ * - `script-src` uses nonce + `strict-dynamic` (the Next.js CSP guide shape):
+ *   framework chunks and DOM-injected loaders (captcha) inherit trust from
+ *   nonce'd scripts; the host allowlist stays as a CSP2 fallback for older
+ *   browsers and is ignored by CSP3 browsers under strict-dynamic.
  * - `style-src` needs `'unsafe-inline'`: React style attributes are used
  *   across the UI and cannot carry a nonce.
  * - `img-src` allows http(s): because forum Markdown renders arbitrary
@@ -37,7 +39,7 @@ export function proxy(request: NextRequest): NextResponse {
   const requestOrigin = new URL(request.url).origin;
   const contentSecurityPolicyHeaderValue = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-eval'" : ''} ${CAPTCHA_HOSTS}`,
+    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ''} ${CAPTCHA_HOSTS}`,
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: http: https:",
     "font-src 'self'",
@@ -46,7 +48,7 @@ export function proxy(request: NextRequest): NextResponse {
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
-    "frame-ancestors 'self'",
+    "frame-ancestors 'none'",
   ].join('; ');
 
   const requestHeaders = new Headers(request.headers);
