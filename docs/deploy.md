@@ -58,7 +58,7 @@ Lax 只按「站点」而非「源」判定。`example.com` 与 `auth.example.co
 - [ ] **2. 防火墙：只暴露 22/80/443**
 
   Node 进程监听的是全网卡（`app.listen(port)` 未绑 `127.0.0.1`，
-  [main.ts:110](../apps/server/src/main.ts#L110)），所以 **8000 与 3000 必须在边界关闭**，
+  [main.ts:16](../apps/server/src/main.ts#L16)），所以 **8000 与 3000 必须在边界关闭**，
   否则绕过 Caddy 的 TLS 与安全头直接暴露：
 
   ```bash

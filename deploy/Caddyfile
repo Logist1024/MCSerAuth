@@ -14,8 +14,8 @@ auth.example.com {
 	# authlib-injector root metadata at exactly `GET /api`.
 	#
 	# reverse_proxy forwards X-Forwarded-For by default, which is what the server
-	# relies on: main.ts sets `trust proxy` so the rate limiter and the login audit
-	# rows see the real client address instead of 127.0.0.1.
+	# relies on: server.factory.ts sets `trust proxy` so the rate limiter and the
+	# login audit rows see the real client address instead of 127.0.0.1.
 	#
 	# Active health check on the F5 readiness probe: while the database is
 	# unreachable /health/ready returns 503, Caddy marks the upstream down and fails

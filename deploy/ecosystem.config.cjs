@@ -30,6 +30,12 @@ module.exports = {
       // A leaked worker should be recycled rather than paged at 3am.
       max_memory_restart: '512M',
       restart_delay: 2000,
+      // pm2's default SIGKILL timeout (1600 ms) can cut off
+      // enableShutdownHooks(): closing the DB pool and in-flight requests
+      // takes longer. exp_backoff avoids a tight crash/restart loop while
+      // the dependency tree or DB is unavailable.
+      kill_timeout: 8000,
+      exp_backoff_restart_delay: 100,
       env: {
         NODE_ENV: 'production',
       },
@@ -50,6 +56,8 @@ module.exports = {
       autorestart: true,
       max_memory_restart: '512M',
       restart_delay: 2000,
+      kill_timeout: 8000,
+      exp_backoff_restart_delay: 100,
       env: {
         NODE_ENV: 'production',
       },
