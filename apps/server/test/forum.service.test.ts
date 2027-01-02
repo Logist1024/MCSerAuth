@@ -66,6 +66,22 @@ describe('ForumService', () => {
   afterEach(async () => {
     await ctx.cleanup();
   });
+  it('assigns distinct floors to two concurrent replies (P1-9)', async () => {
+    const authors = await ctx.db.db.select().from(userTable);
+    const first = authors.find((row) => row.id === 'u1');
+    const second = authors.find((row) => row.id === 'u2');
+    if (first === undefined || second === undefined) {
+      throw new Error('seed users missing');
+    }
+    // On SQLite the writes serialize via BEGIN IMMEDIATE; on MySQL/PostgreSQL
+    // the parent-post FOR UPDATE lock orders the floor allocation. Either way
+    // both replies must succeed with consecutive, distinct floors.
+    const results = await Promise.all([
+      forum.createReply(first, postId, 'concurrent-a'),
+      forum.createReply(second, postId, 'concurrent-b'),
+    ]);
+    expect(results.map((item) => item.floor).sort((a, b) => a - b)).toEqual([6, 7]);
+  });
   it('paginates replies and reports a viewer-visible total', async () => {
     const detail = await forum.getPost(postId, null, { replyPage: 2, replyPageSize: 2 });
     expect(detail.replyTotal).toBe(5);

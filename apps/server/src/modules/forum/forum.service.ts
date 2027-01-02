@@ -313,6 +313,17 @@ export class ForumService {
       throw new ForbiddenException('帖子已锁定，无法回复');
     }
     const created = await this.db.transaction(async (tx) => {
+      // Serialize floor allocation per post: two concurrent replies must not
+      // both read the same max(floor). SQLite is already serialized by
+      // BEGIN IMMEDIATE; MySQL/PostgreSQL need the parent-row lock (same
+      // pattern as lockProgressRow).
+      if (this.db.dialect !== 'sqlite') {
+        await tx
+          .select({ id: postTable.id })
+          .from(postTable)
+          .where(eq(postTable.id, postId))
+          .for('update');
+      }
       const floorRow = (
         await tx
           .select({ value: max(replyTable.floor) })
