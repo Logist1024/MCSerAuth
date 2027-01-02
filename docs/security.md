@@ -137,3 +137,11 @@ reviewer 无能力 403、superadmin 授 `users.ban` 后可 ban、封禁账号在
   `ConsoleAuthService.requireSession` 校验，无 Cookie / 伪造 Cookie 一律 401，
   该行为由 `apps/server/test/e2e/console.e2e.test.ts` 回归覆盖。
 - 密钥校验使用 SHA-256 后 `timingSafeEqual`，无时序侧信道。
+
+## 9. 错误响应与日志脱敏
+
+- 未预期 5xx（非 `BusinessException`）的原始错误文本只进服务端日志，
+  envelope 端点返回固定文案（`Internal server error`），协议端点
+  （`/api/authserver/*`、`/api/oauth/*`、`/api/profiles/*`）同样返回固定的
+  `InternalServerException` 文案——数据库驱动报错等细节不回传客户端。
+  回归覆盖：`apps/server/test/exceptions.filter.test.ts`。

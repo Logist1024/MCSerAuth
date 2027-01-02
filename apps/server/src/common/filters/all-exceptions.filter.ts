@@ -78,6 +78,11 @@ export class AllExceptionsFilter implements ExceptionFilter {
       exception instanceof HttpException ? exception.getStatus() : HttpStatus.INTERNAL_SERVER_ERROR;
     const rawMessage = extractMessage(exception);
     const isProtocol = request[PROTOCOL_REQUEST_MARKER] === true;
+    // Unexpected 5xx details (driver messages, stack text) go to the log only —
+    // protocol endpoints get the same fixed text as the envelope branch.
+    const isUnexpected =
+      status >= HttpStatus.INTERNAL_SERVER_ERROR && !(exception instanceof BusinessException);
+    const clientMessage = isUnexpected ? errorMessageFor(ErrorCode.INTERNAL) : rawMessage;
 
     if (status >= HttpStatus.INTERNAL_SERVER_ERROR) {
       this.logger.error(
@@ -104,7 +109,7 @@ export class AllExceptionsFilter implements ExceptionFilter {
     if (isProtocol) {
       const body: ProtocolErrorBody = {
         error: protocolErrorNameForHttpStatus(status),
-        errorMessage: rawMessage,
+        errorMessage: clientMessage,
       };
       response.status(status).json(body);
       return;
@@ -112,12 +117,10 @@ export class AllExceptionsFilter implements ExceptionFilter {
 
     const code =
       exception instanceof BusinessException ? exception.code : errorCodeForHttpStatus(status);
-    const isUnexpected =
-      status >= HttpStatus.INTERNAL_SERVER_ERROR && !(exception instanceof BusinessException);
 
     response.status(status).json({
       code,
-      message: isUnexpected ? errorMessageFor(ErrorCode.INTERNAL) : rawMessage,
+      message: clientMessage,
     });
   }
 }
