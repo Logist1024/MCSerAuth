@@ -186,3 +186,35 @@ jobs:
           pnpm db:seed
           pnpm db:copy-data --truncate
           DATABASE_URL=$TARGET_DATABASE_URL pnpm db:migrate
+
+  # The Dockerfile is the most fragile build path (native modules, pnpm deploy
+  # --prod, Next standalone layout, entrypoint) and had no automated signal —
+  # the Node 26 migration in particular changed exactly this path (P1-13).
+  docker:
+    name: docker · build & native modules
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: mcserauth:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=min
+
+      # The native stack must be loadable inside the runtime image: better-sqlite3
+      # (glibc prebuilds), argon2 and sharp. -w /app/server is required — that is
+      # where pnpm deploy laid out the production node_modules.
+      - name: Smoke-test native modules
+        run: |
+          docker run --rm -w /app/server --entrypoint node mcserauth:ci \
+            -e "require('better-sqlite3');require('argon2');require('sharp');console.log('native modules ok')"
