@@ -8,6 +8,24 @@ import { account as accountTable } from '../../db/schema/index.js';
  * Yggdrasil authenticate). better-auth holds the argon2id hash produced by our
  * custom hasher in the `credential` provider account row.
  */
+
+// Memoized argon2id hash with the same parameters as the account hasher (npm
+// defaults: m=65536, t=3, p=4), generated on first use. Verifying an unknown
+// account burns one verify round so response time does not reveal whether the
+// e-mail exists.
+let dummyHash: Promise<string> | null = null;
+
+/** Runs one full argon2 verification against a fixed dummy hash. */
+export async function burnPasswordVerification(password: string): Promise<void> {
+  dummyHash ??= argon2.hash('mcserauth-timing-equalizer', { type: argon2.argon2id });
+  try {
+    await argon2.verify(await dummyHash, password);
+  } catch {
+    // Verification of a well-formed dummy hash cannot fail for input reasons;
+    // swallow regardless so timing equalization never fails a request.
+  }
+}
+
 export async function findCredentialAccount(
   db: DbService,
   userId: string,
@@ -33,6 +51,9 @@ export async function verifyAccountPassword(
 ): Promise<boolean> {
   const account = await findCredentialAccount(db, userId);
   if (!account) {
+    // No credential row: burn the same argon2 round the success path would
+    // spend, then fail — otherwise "no account" would answer ~60ms faster.
+    await burnPasswordVerification(password);
     return false;
   }
   try {

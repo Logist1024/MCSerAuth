@@ -97,6 +97,10 @@ web 不含 HSTS，所以生产由 [`deploy/Caddyfile`](../deploy/Caddyfile) 在�
   （`src/modules/auth/auth.instance.ts`）。当前库默认参数
   `m=65536 KiB, p=4, t=3`，高于 OWASP 最低建议（m=19456, t=2, p=1）；
   如未来显式调参，同步更新此处。
+- **登录时间恒定**：Yggdrasil `authenticate` 对不存在的邮箱也执行一次完整
+  argon2 校验（固定哑哈希，首次使用时生成并缓存），"邮箱不存在"与"密码错误"
+  的响应时间不可区分，无法用时序枚举账号；无凭据账号的密码校验路径同样先
+  burn 一轮。回归覆盖：`apps/server/test/account-password.test.ts`。
 - 启动器令牌（Yggdrasil/OAuth）：SHA-256 摘要落库，不存明文（`token` 表）。
 - OAuth 客户端 secret（旗下服务接入）：SHA-256 摘要落库（`oauth_client` 表），
   明文仅创建/重置时返回一次，校验用时序安全的 `verifySha256`（`oauth.util.ts`）。

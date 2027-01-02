@@ -18,7 +18,7 @@ import {
   token as tokenTable,
   user as userTable,
 } from '../../db/schema/index.js';
-import { verifyAccountPassword } from './account-password.js';
+import { burnPasswordVerification, verifyAccountPassword } from './account-password.js';
 import { OAuthService, type RequestMeta } from './oauth.service.js';
 import { generateOpaqueToken, sha256 } from './oauth.util.js';
 type UserRow = typeof userTable.$inferSelect;
@@ -83,7 +83,13 @@ export class YggdrasilService {
         .from(userTable)
         .where(sql`lower(${userTable.email}) = ${input.username.trim().toLowerCase()}`)
     )[0];
-    if (!userRow || !(await this.verifyPassword(userRow.id, input.password))) {
+    if (!userRow) {
+      // Unknown e-mail: burn one argon2 round so the response time matches the
+      // wrong-password path (timing-based account enumeration).
+      await burnPasswordVerification(input.password);
+      throw new ForbiddenException(INVALID_CREDENTIALS);
+    }
+    if (!(await this.verifyPassword(userRow.id, input.password))) {
       throw new ForbiddenException(INVALID_CREDENTIALS);
     }
     if (userRow.banned) {
