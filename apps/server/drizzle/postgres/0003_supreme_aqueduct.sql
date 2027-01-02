@@ -1,0 +1,2 @@
+ALTER TABLE "token" ADD COLUMN "previous_refresh_token_hash" varchar(128);--> statement-breakpoint
+CREATE INDEX "token_previous_refresh_hash_idx" ON "token" USING btree ("previous_refresh_token_hash");

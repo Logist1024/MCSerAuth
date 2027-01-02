@@ -93,4 +93,25 @@ describe('OAuthService', () => {
       oauth.refreshAccessToken({ refresh_token: tokens.refresh_token }, {}),
     ).rejects.toThrow();
   });
+  it('revokes the whole token family when an old refresh token is replayed', async () => {
+    const code = await oauth.createAuthorizationCode({
+      userId: USER_ID,
+      redirectUri: 'http://localhost:1234/cb',
+    });
+    const first = await oauth.exchangeAuthorizationCode({ code }, {});
+    const second = await oauth.refreshAccessToken(
+      { refresh_token: first.refresh_token },
+      { ip: '127.0.0.1', userAgent: 'vitest' },
+    );
+    // Replaying the rotated-out token is treated as theft (RFC 9700 §5.2.2.3):
+    // the replay itself is rejected...
+    await expect(
+      oauth.refreshAccessToken({ refresh_token: first.refresh_token }, {}),
+    ).rejects.toThrow('刷新令牌无效或已吊销');
+    // ...and the currently valid pair dies with the family.
+    await expect(
+      oauth.refreshAccessToken({ refresh_token: second.refresh_token }, {}),
+    ).rejects.toThrow('刷新令牌无效或已吊销');
+    expect(await oauth.resolveAccessToken(second.access_token)).toBeNull();
+  });
 });

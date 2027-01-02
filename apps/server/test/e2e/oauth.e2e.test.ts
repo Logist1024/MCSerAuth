@@ -187,12 +187,20 @@ test('refresh rotates: the old pair dies with the first use', async () => {
   expect(replayedRefresh.status).toBe(401);
   expect(replayedRefresh.body.error).toBe('UnauthorizedException');
 
-  // The rotated pair still works.
+  // P0-8: the replay counts as theft — the family is revoked, so even the
+  // rotated pair and its access token are dead now.
   const freshAccess = await ctx
     .request()
     .get('/api/user/profiles/me')
     .set('Authorization', `Bearer ${rotated.body.access_token}`);
-  expect(freshAccess.status).toBe(200);
+  expect(freshAccess.status).toBe(401);
+
+  const freshRefresh = await ctx
+    .request()
+    .post('/api/oauth/refresh')
+    .send({ refresh_token: rotated.body.refresh_token, client_id: clientId });
+  expect(freshRefresh.status).toBe(401);
+  expect(freshRefresh.body.error).toBe('UnauthorizedException');
 });
 
 // Registered sibling-service client: admin registration, remembered consent

@@ -268,6 +268,10 @@ export const tables: TableModel[] = [
       playerOwner(),
       text('accessTokenHash', 'access_token_hash', { length: 128, notNull: true, unique: true }),
       text('refreshTokenHash', 'refresh_token_hash', { length: 128, notNull: true, unique: true }),
+      // Previous generation of the refresh hash, kept for exactly one rotation
+      // so a replayed old refresh token can still be recognized (RFC 9700
+      // §5.2.2.3: replay revokes the whole row).
+      text('previousRefreshTokenHash', 'previous_refresh_token_hash', { length: 128 }),
       text('clientTokenHash', 'client_token_hash', { length: 128 }),
       // Registered OAuth client (null for legacy launcher/Yggdrasil tokens).
       text('clientId', 'client_id', { length: 191 }),
@@ -284,6 +288,7 @@ export const tables: TableModel[] = [
       { name: 'token_player_uuid_idx', columns: ['playerUuid'] },
       { name: 'token_expires_at_idx', columns: ['expiresAt'] },
       { name: 'token_client_id_idx', columns: ['clientId'] },
+      { name: 'token_previous_refresh_hash_idx', columns: ['previousRefreshTokenHash'] },
     ],
   },
   {

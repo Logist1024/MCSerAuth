@@ -166,6 +166,7 @@ export const token = mysqlTable('token', {
   playerUuid: varchar('player_uuid', { length: 64 }).notNull().references(() => player.uuid, { onDelete: 'cascade' }),
   accessTokenHash: varchar('access_token_hash', { length: 128 }).notNull().unique(),
   refreshTokenHash: varchar('refresh_token_hash', { length: 128 }).notNull().unique(),
+  previousRefreshTokenHash: varchar('previous_refresh_token_hash', { length: 128 }),
   clientTokenHash: varchar('client_token_hash', { length: 128 }),
   clientId: varchar('client_id', { length: 191 }),
   scope: text('scope'),
@@ -179,6 +180,7 @@ export const token = mysqlTable('token', {
   index('token_player_uuid_idx').on(t.playerUuid),
   index('token_expires_at_idx').on(t.expiresAt),
   index('token_client_id_idx').on(t.clientId),
+  index('token_previous_refresh_hash_idx').on(t.previousRefreshTokenHash),
 ]);
 
 export const gameSession = mysqlTable('game_session', {

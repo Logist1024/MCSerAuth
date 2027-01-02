@@ -112,6 +112,10 @@ web 不含 HSTS，所以生产由 [`deploy/Caddyfile`](../deploy/Caddyfile) 在�
   客户端被停用 → 403。
 - 封禁即时生效：管理端封禁（账号级/游戏级）除写入 `banned` 外，同步吊销该用户
   全部启动器/OAuth 令牌；刷新已被封禁检查拦截，访问令牌不再等待 30 天 TTL 自然过期。
+- **refresh token 重放 → 吊销整个令牌族（RFC 9700 §5.2.2.3）**：轮换时保留
+  上一代 refresh 哈希（`previous_refresh_token_hash`），旧值再次出现即判定为
+  令牌泄露——重放请求 401，且该行当前有效的 access/refresh 一并吊销并记录
+  安全日志。并发轮换竞争同样触发族吊销。
 
 ## 6. 依赖审计（pnpm audit）
 

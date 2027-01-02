@@ -18,7 +18,7 @@ import {
   type OAuthUserSummary,
   type UserProfilesMeResponse,
 } from '@mcserauth/shared';
-import { and, eq, inArray, isNull } from 'drizzle-orm';
+import { and, eq, inArray, isNull, or } from 'drizzle-orm';
 import { AppConfigService } from '../../config/app-config.service.js';
 import { DbService } from '../../db/db.service.js';
 import {
@@ -229,9 +229,34 @@ export class OAuthService {
         .from(tokenTable)
         .innerJoin(playerTable, eq(tokenTable.playerUuid, playerTable.uuid))
         .innerJoin(userTable, eq(playerTable.userId, userTable.id))
-        .where(eq(tokenTable.refreshTokenHash, currentHash))
+        .where(
+          or(
+            eq(tokenTable.refreshTokenHash, currentHash),
+            eq(tokenTable.previousRefreshTokenHash, currentHash),
+          ),
+        )
     )[0];
     if (!row || row.token.revokedAt !== null) {
+      throw new UnauthorizedException('刷新令牌无效或已吊销');
+    }
+    if (row.token.refreshTokenHash !== currentHash) {
+      // The token matched only previous_refresh_token_hash: it was rotated out
+      // and is being replayed. RFC 9700 §5.2.2.3 — treat the presented token as
+      // stolen and revoke the whole family, so the currently valid pair dies
+      // with it.
+      await this.db.db
+        .update(tokenTable)
+        .set({ revokedAt: new Date() })
+        .where(and(eq(tokenTable.id, row.token.id), isNull(tokenTable.revokedAt)));
+      this.logger.warn(
+        {
+          tokenId: row.token.id,
+          ip: meta.ip,
+          userAgent: meta.userAgent,
+          clientId: row.token.clientId,
+        },
+        'refresh token replay detected — token family revoked',
+      );
       throw new UnauthorizedException('刷新令牌无效或已吊销');
     }
     if (
@@ -267,6 +292,9 @@ export class OAuthService {
         tokenTable,
         {
           accessTokenHash: sha256(accessToken),
+          // Remember the hash being rotated out so one replay generation
+          // stays recognizable (see the replay check above).
+          previousRefreshTokenHash: currentHash,
           refreshTokenHash: sha256(nextRefreshToken),
           deviceName: this.deviceName(meta),
           ip: meta.ip ?? null,
@@ -281,6 +309,22 @@ export class OAuthService {
       )
     )[0];
     if (!updated) {
+      // Lost the race against a concurrent rotation of the same token — the
+      // only legitimate source is a client retrying with the old token, so
+      // the family is treated as compromised and revoked as well.
+      await this.db.db
+        .update(tokenTable)
+        .set({ revokedAt: new Date() })
+        .where(and(eq(tokenTable.id, row.token.id), isNull(tokenTable.revokedAt)));
+      this.logger.warn(
+        {
+          tokenId: row.token.id,
+          ip: meta.ip,
+          userAgent: meta.userAgent,
+          clientId: row.token.clientId,
+        },
+        'refresh token rotation race — token family revoked',
+      );
       throw new UnauthorizedException('刷新令牌已被使用，请重新授权');
     }
     return {

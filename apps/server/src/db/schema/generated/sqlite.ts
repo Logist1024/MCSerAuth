@@ -166,6 +166,7 @@ export const token = sqliteTable('token', {
   playerUuid: text('player_uuid').notNull().references(() => player.uuid, { onDelete: 'cascade' }),
   accessTokenHash: text('access_token_hash').notNull().unique(),
   refreshTokenHash: text('refresh_token_hash').notNull().unique(),
+  previousRefreshTokenHash: text('previous_refresh_token_hash'),
   clientTokenHash: text('client_token_hash'),
   clientId: text('client_id'),
   scope: text('scope'),
@@ -179,6 +180,7 @@ export const token = sqliteTable('token', {
   index('token_player_uuid_idx').on(t.playerUuid),
   index('token_expires_at_idx').on(t.expiresAt),
   index('token_client_id_idx').on(t.clientId),
+  index('token_previous_refresh_hash_idx').on(t.previousRefreshTokenHash),
 ]);
 
 export const gameSession = sqliteTable('game_session', {
