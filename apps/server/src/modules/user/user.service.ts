@@ -17,6 +17,7 @@ import {
 } from '@mcserauth/shared';
 import { and, count, eq, sql } from 'drizzle-orm';
 import { BusinessException } from '../../common/exceptions/business.exception.js';
+import { isUniqueConstraintError } from '../../db/constraints.js';
 import { DbService } from '../../db/db.service.js';
 import {
   nicknameReservation,
@@ -81,7 +82,7 @@ export class UserService {
       // The unique index backs the update above: a concurrent sign-up claiming
       // the same address would collide here and land in the handler below.
     } catch (error) {
-      if (error instanceof Error && error.message.includes('user.email')) {
+      if (isUniqueConstraintError(error)) {
         throw new ConflictException('该邮箱已被其他账号使用');
       }
       throw error;
