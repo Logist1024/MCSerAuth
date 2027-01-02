@@ -236,6 +236,7 @@ export const post = mysqlTable('post', {
   index('post_status_idx').on(t.status),
   index('post_status_last_activity_idx').on(t.status, t.lastActivityAt),
   index('post_category_status_activity_idx').on(t.categoryId, t.status, t.lastActivityAt),
+  index('post_status_pinned_activity_idx').on(t.status, t.pinned, t.lastActivityAt, t.id),
   index('post_pinned_idx').on(t.pinned),
   index('post_last_activity_at_idx').on(t.lastActivityAt),
 ]);

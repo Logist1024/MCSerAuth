@@ -484,6 +484,13 @@ export const tables: TableModel[] = [
         name: 'post_category_status_activity_idx',
         columns: ['categoryId', 'status', 'lastActivityAt'],
       },
+      // Default forum list: WHERE status=? ORDER BY pinned DESC,
+      // last_activity_at DESC, id DESC — scanning this index backward answers
+      // the sort without a temp B-tree (P1-1).
+      {
+        name: 'post_status_pinned_activity_idx',
+        columns: ['status', 'pinned', 'lastActivityAt', 'id'],
+      },
       { name: 'post_pinned_idx', columns: ['pinned'] },
       { name: 'post_last_activity_at_idx', columns: ['lastActivityAt'] },
     ],

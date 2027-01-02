@@ -1,0 +1,1 @@
+CREATE INDEX `post_status_pinned_activity_idx` ON `post` (`status`,`pinned`,`last_activity_at`,`id`);
