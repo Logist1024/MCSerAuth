@@ -72,7 +72,12 @@
       "body-parser": "^2.4.0",
       "multer": "^2.5.0",
       "@angular-devkit/schematics>magic-string": "0.30.21",
-      "@angular-devkit/schematics>ora": "5.4.1"
+      "@angular-devkit/schematics>ora": "5.4.1",
+      "cross-spawn": "^7.1.0",
+      "mysql2": "^3.25.0",
+      "semver": "^7.8.6",
+      "vite": "^8.3.7",
+      "parse5": "^8.1.1"
     }
   }
 }

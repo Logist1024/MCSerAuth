@@ -10,7 +10,9 @@
 - [ ] `pnpm build` 通过
 - [ ] 如涉及数据库：已用 `pnpm db:generate` 生成迁移，并验证 `pnpm db:migrate`
 - [ ] 未修改 Commons-Designs 协议端点的字段与错误形状（或已在下方说明）
-- [ ] 已用 `pnpm openapi:export` 刷新 `docs/openapi.json`（如涉及契约）
+
+<!-- openapi.json 新鲜度由 CI 自动校验（quality job 的 OpenAPI freshness check），
+     不再依赖手动勾选。 -->
 
 ## 协议影响
 

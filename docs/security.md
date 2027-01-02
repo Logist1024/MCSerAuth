@@ -127,11 +127,16 @@ web 不含 HSTS，所以生产由 [`deploy/Caddyfile`](../deploy/Caddyfile) 在�
 在 `apps/server` 下运行 `pnpm audit --prod` 复核；当前生产依赖 high 清零，
 剩 **1 moderate（豁免留痕）**：
 
-| 发现                                                         | 严重度   | 处置                                                                                                                                                                                                  |
-| ------------------------------------------------------------ | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| body-parser < 2.4.0（DoS，GHSA-27r3-jxmh-p828）              | high     | 根 `package.json` `pnpm.overrides` 强制 `^2.4.0`                                                                                                                                                      |
-| multer < 2.5.0（DoS，GHSA 异步 fileFilter）                  | high     | 同上，强制 `^2.5.0`                                                                                                                                                                                   |
-| esbuild ≤ 0.24.2（dev server 请求伪造，GHSA-67mh-4wv8-2f99） | moderate | **豁免**：仅经 better-auth 的 peer `drizzle-kit` → `@esbuild-kit` 进入依赖树，是 drizzle-kit 自身的开发工具链；生产构建走 `@nestjs/cli`（tsc），运行时不执行 esbuild dev server。上游修复后删除豁免。 |
+| 发现                                                         | 严重度    | 处置                                                                                                                                                                                                  |
+| ------------------------------------------------------------ | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| body-parser < 2.4.0（DoS，GHSA-27r3-jxmh-p828）              | high      | 根 `package.json` `pnpm.overrides` 强制 `^2.4.0`                                                                                                                                                      |
+| multer < 2.5.0（DoS，GHSA 异步 fileFilter）                  | high      | 同上，强制 `^2.5.0`                                                                                                                                                                                   |
+| cross-spawn / mysql2 / semver（注入与 ReDoS，2027-01 审计）  | crit/high | 同上，`pnpm.overrides` 强制 `cross-spawn@^7.1.0`、`mysql2@^3.25.0`、`semver@^7.8.6`                                                                                                                   |
+| vite < 8.3.7 / parse5 < 8.1.1（dev server RCE 等）           | crit/high | vitest/jsdom 是 better-auth 的 optional peer，被自动装进依赖树；server/web 的 devDependencies 显式钉 `vite@^8.3.7`，parse5 随 jsdom 升级修复，`pnpm audit --prod` 归零 high+                          |
+| esbuild ≤ 0.24.2（dev server 请求伪造，GHSA-67mh-4wv8-2f99） | moderate  | **豁免**：仅经 better-auth 的 peer `drizzle-kit` → `@esbuild-kit` 进入依赖树，是 drizzle-kit 自身的开发工具链；生产构建走 `@nestjs/cli`（tsc），运行时不执行 esbuild dev server。上游修复后删除豁免。 |
+
+CI 的 quality job 跑 `pnpm --filter @mcserauth/server audit --prod
+--audit-level=high` 作为门禁：出现新的 high/critical 即失败。
 
 ## 7. 权限模型的回归覆盖
 

@@ -41,8 +41,9 @@
 ## 提交 PR
 
 PR 模板自带检查单（lint / typecheck / test / build、涉库改动的 `db:generate`、
-协议端点保持不动、同步 openapi），按单打勾即可。
-发布相关：涉及契约时 `pnpm openapi:export` 刷新 [`docs/openapi.json`](docs/openapi.json)。
+协议端点保持不动），按单打勾即可。`docs/openapi.json` 的新鲜度由 CI 自动门禁
+（quality job 会重新导出并 diff，不一致即失败）——涉及契约的改动仍应随 PR 提交
+`pnpm openapi:export` 的产物，只是不再依赖手动自觉。
 
 ## 文档同步义务
 
