@@ -396,13 +396,13 @@ docker compose logs -f                 # 观察迁移与启动日志
 
 ### 9.2 与裸机方案的差异（运维速查）
 
-| 操作       | pm2 方案                         | Docker 方案                                                                                                               |
-| ---------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
-| 数据库迁移 | `pnpm db:migrate`                | 容器启动时自动执行（也可 `docker compose run --rm mcserauth node scripts/migrate.mjs` 手动跑）                            |
-| 备份       | `backup.cron` + `pnpm db:backup` | `docker compose exec mcserauth node /app/server/scripts/backup.mjs`（产物在卷内 `data/backups/`，记得同步纳入宿主机备份） |
-| 授予管理员 | `pnpm admin:grant`               | 镜像内无 tsx，改用根控制台：设 `CONSOLE_KEY` 后在 `/console` 操作                                                         |
-| 查看日志   | pm2 logs                         | `docker compose logs -f`                                                                                                  |
-| 升级       | 见 §10                           | `git pull && docker compose up -d --build`（迁移由 entrypoint 自动执行，数据在卷中不受影响）                              |
+| 操作       | pm2 方案                         | Docker 方案                                                                                                                                                                                       |
+| ---------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 数据库迁移 | `pnpm db:migrate`                | 容器启动时自动执行（也可 `docker compose run --rm mcserauth node scripts/migrate.mjs` 手动跑；entrypoint 会切到 server 目录）                                                                     |
+| 备份       | `backup.cron` + `pnpm db:backup` | `docker compose exec -w /app/server mcserauth node scripts/backup.mjs`（产物在卷内 `data/backups/`，记得同步纳入宿主机备份；`-w` 不能省——exec 默认落在 `/app`，相对路径 `DATABASE_URL` 会解析错） |
+| 授予管理员 | `pnpm admin:grant`               | 镜像内无 tsx，改用根控制台：设 `CONSOLE_KEY` 后在 `/console` 操作                                                                                                                                 |
+| 查看日志   | pm2 logs                         | `docker compose logs -f`                                                                                                                                                                          |
+| 升级       | 见 §10                           | `git pull && docker compose up -d --build`（迁移由 entrypoint 自动执行，数据在卷中不受影响）                                                                                                      |
 
 ### 9.3 镜像相关的实现备注
 
