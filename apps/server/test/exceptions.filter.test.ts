@@ -57,7 +57,7 @@ describe('AllExceptionsFilter error masking', () => {
   });
 
   it('keeps business error text on protocol endpoints', () => {
-    const failure = new BusinessException(ErrorCode.SERVER_ERROR, 503, '服务器维护中');
+    const failure = new BusinessException(ErrorCode.SERVICE_UNAVAILABLE, 503, '服务器维护中');
     const { body } = runFilter(failure, true);
     expect(body).toMatchObject({ errorMessage: '服务器维护中' });
   });
