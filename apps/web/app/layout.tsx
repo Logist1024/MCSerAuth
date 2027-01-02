@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import Link from 'next/link';
 import { headers } from 'next/headers';
+import type { UserHeaderResponse } from '@mcserauth/shared';
 
 import SiteHeader from '@/components/site-header';
 import { ToastProvider } from '@/components/toast';
@@ -11,6 +12,7 @@ import {
   DEFAULT_THEME_COLOR,
   DEFAULT_THEME_MODE,
 } from '@/lib/appearance';
+import { serverApiFetchResult } from '@/lib/server-api';
 import { loadSiteDisplay } from '@/lib/site-settings';
 import './globals.css';
 
@@ -41,7 +43,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [site, headerList] = await Promise.all([loadSiteDisplay(), headers()]);
+  // The header aggregate rides along server-side: SiteHeader hydrates with it
+  // instead of refetching /api/user/header in the browser on every page.
+  const [site, headerList, header] = await Promise.all([
+    loadSiteDisplay(),
+    headers(),
+    serverApiFetchResult<UserHeaderResponse>('/api/user/header'),
+  ]);
   return (
     <html
       lang="zh-CN"
@@ -70,7 +78,12 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           跳到主要内容
         </a>
         <ToastProvider>
-          <SiteHeader siteName={site.siteName} tagline={site.tagline} iconUrl={site.iconUrl} />
+          <SiteHeader
+            siteName={site.siteName}
+            tagline={site.tagline}
+            iconUrl={site.iconUrl}
+            initialHeader={header.ok ? header.data : null}
+          />
           <main className="site-main" id="main" tabIndex={-1}>
             {site.announcement !== null ? (
               <div className="site-announcement" role="status">

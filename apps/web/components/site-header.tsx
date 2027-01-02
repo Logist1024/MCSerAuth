@@ -16,17 +16,22 @@ export default function SiteHeader({
   siteName = 'MCSerAuth 社区',
   tagline = '社区',
   iconUrl = null,
+  initialHeader,
 }: {
   siteName?: string;
   tagline?: string;
   iconUrl?: string | null;
+  /** Server-fetched header aggregate from the layout; skips the mount fetch. */
+  initialHeader?: UserHeaderResponse | null;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const toast = useToast();
-  const [session, setSession] = useState<UserHeaderResponse['user'] | null | undefined>(undefined);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [unread, setUnread] = useState(0);
+  const [session, setSession] = useState<UserHeaderResponse['user'] | null | undefined>(
+    initialHeader === undefined ? undefined : (initialHeader?.user ?? null),
+  );
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(initialHeader?.user.avatarUrl ?? null);
+  const [unread, setUnread] = useState<number>(initialHeader?.unreadCount ?? 0);
   const [signingOut, setSigningOut] = useState(false);
   const menu = useRef<HTMLDetailsElement>(null);
   const mobileNav = useRef<HTMLDetailsElement>(null);
@@ -55,7 +60,6 @@ export default function SiteHeader({
   }, []);
 
   useEffect(() => {
-    void reload();
     const onSessionChanged = (): void => {
       // Let the browser apply the cleared session cookie before refetching.
       window.setTimeout(() => {
@@ -76,12 +80,18 @@ export default function SiteHeader({
     window.addEventListener('mcserauth:session-changed', onSessionChanged);
     window.addEventListener('mcserauth:notifications-changed', onNotificationsChanged);
     window.addEventListener('focus', onFocus);
+    // The layout already resolved the header server-side; the client fetch is
+    // reserved for the refresh events above (and for callers without a
+    // server-provided initial header).
+    if (initialHeader === undefined) {
+      void reload();
+    }
     return () => {
       window.removeEventListener('mcserauth:session-changed', onSessionChanged);
       window.removeEventListener('mcserauth:notifications-changed', onNotificationsChanged);
       window.removeEventListener('focus', onFocus);
     };
-  }, [reload]);
+  }, [reload, initialHeader]);
 
   useEffect(() => {
     if (menu.current !== null) {
