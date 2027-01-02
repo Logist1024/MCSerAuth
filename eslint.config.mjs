@@ -56,6 +56,27 @@ export default tseslint.config(
     },
   },
   {
+    // Type-aware rules: an unawaited promise here once broke console auth
+    // (P0-1) and notification writes (P0-2) without any CI signal.
+    files: ['**/*.{ts,tsx}'],
+    languageOptions: {
+      parserOptions: {
+        projectService: true,
+        tsconfigRootDir: import.meta.dirname,
+      },
+    },
+    rules: {
+      '@typescript-eslint/no-floating-promises': 'error',
+      // React event handlers are the one sanctioned async-attribute idiom
+      // (onSubmit={async (e) => ...}); the attribute sub-check would flag all
+      // of them. Void-return checks elsewhere stay active.
+      '@typescript-eslint/no-misused-promises': [
+        'error',
+        { checksVoidReturn: { attributes: false } },
+      ],
+    },
+  },
+  {
     files: ['apps/web/**/*.{ts,tsx}'],
     languageOptions: {
       globals: {

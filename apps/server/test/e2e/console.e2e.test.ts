@@ -24,7 +24,7 @@ afterAll(async () => {
   await ctx.close();
 });
 
-const protectedRoutes: Array<{ method: 'get' | 'patch'; path: string; body?: unknown }> = [
+const protectedRoutes: Array<{ method: 'get' | 'patch'; path: string; body?: object }> = [
   { method: 'get', path: '/api/console/settings' },
   { method: 'patch', path: '/api/console/settings', body: {} },
   { method: 'get', path: '/api/console/staff' },
@@ -67,9 +67,10 @@ test('login with the wrong key is rejected without setting a cookie', async () =
 test('a valid console session passes the guard and reads settings', async () => {
   const login = await ctx.request().post('/api/console/login').send({ key: CONSOLE_KEY });
   expect(login.status).toBe(200);
-  const cookie = login.headers['set-cookie']
-    .map((cookie: string) => cookie.split(';')[0])
-    .join('; ');
+  const header = login.headers['set-cookie'];
+  const cookies = Array.isArray(header) ? header : header !== undefined ? [header] : [];
+  expect(cookies.length).toBeGreaterThan(0);
+  const cookie = cookies.map((entry) => entry.split(';')[0]).join('; ');
   expect(cookie).toContain('mcserauth_console=');
 
   const settings = await ctx.request().get('/api/console/settings').set('Cookie', cookie);

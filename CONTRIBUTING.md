@@ -23,6 +23,8 @@
 
 - 新模块必须带 service 级测试；修缺陷先写复现测试再修；改动 controller / 守卫 /
   过滤器行为必须同步 `apps/server/test/e2e/` 的 HTTP e2e。
+- 异步调用必须 `await` 或显式 `.catch`（由 `no-floating-promises` lint 规则强制，
+  一个漏掉的 await 曾导致超级后台鉴权失效）。
 - 公共读接口维持既有缓存策略；新增列表接口必须有分页与索引说明。
 
 ## 契约与数据层纪律
