@@ -393,6 +393,9 @@ docker compose logs -f                 # 观察迁移与启动日志
   上传文件）。改用 MySQL/PG 时在 compose 的 `environment` 里设 `DATABASE_URL`，
   卷仍用于上传文件。
 - 健康检查已内置（Dockerfile `HEALTHCHECK` 同时探测 8000 与 3000）。
+- compose 已内置运行加固：`init: true`（僵尸进程回收）、
+  `no-new-privileges:true`、`mem_limit: 1g`（两进程余量充足）与
+  json-file 日志轮转（`max-size: 10m` × 5 份，防日志盘无限增长）。
 
 ### 9.2 与裸机方案的差异（运维速查）
 

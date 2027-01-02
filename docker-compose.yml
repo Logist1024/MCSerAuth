@@ -12,6 +12,19 @@ services:
     build: .
     image: mcserauth:latest
     restart: unless-stopped
+    # PID-1 之外的僵尸回收：entrypoint 监管两个子进程，init 负责收尸。
+    init: true
+    # 特权提升的最小防御：容器内进程不再获得额外 capability。
+    security_opt:
+      - no-new-privileges:true
+    # 单容器跑 server + web 两个 Node 进程，1 GiB 上限留足余量；
+    # 超限时 OOM kill 由 Docker restart 策略接住。
+    mem_limit: 1g
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '5'
     env_file:
       - .env
     ports:
