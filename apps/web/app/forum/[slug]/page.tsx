@@ -13,8 +13,6 @@ import { findCategory, findCategoryPath } from '@/lib/categories';
 import { buildForumListHref, categoryStyle, parsePostSort, POST_SORT_LABELS } from '@/lib/forum-ui';
 import { publicApiFetchResult } from '@/lib/server-api';
 
-export const revalidate = 30;
-
 interface PageProps {
   params: Promise<{ slug: string }>;
   searchParams: Promise<{ page?: string; sort?: string; search?: string }>;

@@ -1,3 +1,5 @@
+import { unstable_cache } from 'next/cache';
+import { cache } from 'react';
 import type { BannerSummary, HomeContent, PublicHomeResponse } from '@mcserauth/shared';
 import { publicApiFetch } from './server-api';
 
@@ -58,12 +60,16 @@ function normalizeHomeContent(content: Partial<HomeContent> | null | undefined):
 }
 
 /**
- * `GET /api/site/home` for the landing page (public, cookie-less, cached).
- * Never throws: on any failure the page renders the built-in default content
+ * `GET /api/site/home` for the landing page (public, cookie-less). Never
+ * throws: on any failure the page renders the built-in default content
  * instead, without exposing technical errors to visitors.
+ *
+ * Cross-request cache (15s TTL) via `unstable_cache` — the root layout is
+ * `force-dynamic` (CSP nonce), so fetch revalidate options are dead there.
+ * `cache()` on top dedupes the generateMetadata + render double call.
  */
-export async function loadHome(): Promise<HomeData> {
-  const home = await publicApiFetch<PublicHomeResponse>('/api/site/home', 15);
+async function fetchHome(): Promise<HomeData> {
+  const home = await publicApiFetch<PublicHomeResponse>('/api/site/home');
   const banners = home !== null && Array.isArray(home.banners) ? home.banners : [];
   return {
     content: normalizeHomeContent(home?.content),
@@ -71,3 +77,7 @@ export async function loadHome(): Promise<HomeData> {
     usingDefaultContent: home === null,
   };
 }
+
+const cachedHome = unstable_cache(fetchHome, ['home-content'], { revalidate: 15 });
+
+export const loadHome = cache(cachedHome);

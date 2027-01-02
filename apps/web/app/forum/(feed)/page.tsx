@@ -12,8 +12,6 @@ import { buildForumListHref, parsePostSort, POST_SORT_LABELS } from '@/lib/forum
 import { publicApiFetch } from '@/lib/server-api';
 import type { ForumCategory, ForumPostSummary, Paginated } from '@mcserauth/shared';
 
-export const revalidate = 30;
-
 export const metadata: Metadata = {
   title: '论坛',
   description: 'MCSerAuth 社区论坛：服务器动态、攻略交流、建议反馈与水区。',

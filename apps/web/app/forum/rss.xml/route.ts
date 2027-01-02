@@ -1,7 +1,16 @@
 import type { ForumPostSummary, Paginated } from '@mcserauth/shared';
+import { unstable_cache } from 'next/cache';
 import { publicApiFetch } from '@/lib/server-api';
 
 export const dynamic = 'force-dynamic';
+
+// `dynamic = 'force-dynamic'` kills fetch-level revalidation here; this is the
+// server-side cross-request cache layered under the response's Cache-Control.
+const loadRssPosts = unstable_cache(
+  async () => await publicApiFetch<Paginated<ForumPostSummary>>('/api/forum/posts?pageSize=50'),
+  ['rss-posts'],
+  { revalidate: 300 },
+);
 
 function escapeXml(value: string): string {
   return value
@@ -14,10 +23,7 @@ function escapeXml(value: string): string {
 
 export async function GET(request: Request): Promise<Response> {
   const origin = new URL(request.url).origin;
-  const posts = await publicApiFetch<Paginated<ForumPostSummary>>(
-    '/api/forum/posts?pageSize=50',
-    300,
-  );
+  const posts = await loadRssPosts();
 
   const items = (posts?.items ?? [])
     .map((post) => {
