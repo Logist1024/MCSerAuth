@@ -319,6 +319,25 @@ describe('backup of a real SQLite database', () => {
     }
   });
 
+  it('leaves no backup artifact behind when publishing fails (P1-12)', () => {
+    // The backup streams into `*.tmp` and renames only on success. Simulate a
+    // publish failure deterministically: the target is an existing directory,
+    // so `rename` cannot replace it — the run must fail, clean up the tmp
+    // file, and leave the final path untouched.
+    const target = path.join(dir, 'blocked');
+    fs.mkdirSync(target);
+    const result = spawnSync(process.execPath, [SCRIPT, target], {
+      cwd: process.cwd(),
+      encoding: 'utf8',
+      env: { ...process.env, DATABASE_URL: source },
+    });
+    expect(result.status).toBe(1);
+    // Only the pre-existing directory remains: no `blocked.tmp`, no rewritten
+    // target, no half-written database.
+    expect(fs.readdirSync(dir).filter((name) => name.startsWith('blocked'))).toEqual(['blocked']);
+    expect(fs.statSync(target).isDirectory()).toBe(true);
+  });
+
   it('backs a WAL database up while a live connection keeps frames in the log', () => {
     // Mirrors production: the server process holds an open handle, so the -wal
     // file exists with un-checkpointed frames. A read-only backup handle cannot

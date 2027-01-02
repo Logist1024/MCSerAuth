@@ -178,14 +178,24 @@ async function backupSqlite(plan) {
 
   const { default: Database } = await import('better-sqlite3');
   fs.mkdirSync(path.dirname(plan.outputFile), { recursive: true });
+  // Atomic publish (P1-12): stream into `*.tmp` and rename only on success —
+  // a crash mid-backup must not leave a half-written file at the final name
+  // that a later restore drill would mistake for a good copy.
+  const tmpFile = `${plan.outputFile}.tmp`;
   // A read-only handle cannot run `wal_checkpoint(TRUNCATE)` on a WAL database —
   // it fails with SQLITE_IOERR_WRITE while a server process keeps the WAL alive.
   // Open read-write so the checkpoint can truncate the WAL before the online backup.
   const sqlite = new Database(plan.sourceFile);
   try {
     sqlite.pragma('wal_checkpoint(TRUNCATE)');
-    await sqlite.backup(plan.outputFile);
-    reportResult(plan);
+    try {
+      await sqlite.backup(tmpFile);
+      fs.renameSync(tmpFile, plan.outputFile);
+      reportResult(plan);
+    } catch (error) {
+      fs.rmSync(tmpFile, { force: true });
+      throw error;
+    }
   } finally {
     sqlite.close();
   }
@@ -193,16 +203,28 @@ async function backupSqlite(plan) {
 
 async function executeBackup(plan) {
   fs.mkdirSync(path.dirname(plan.outputFile), { recursive: true });
-  const descriptor = fs.openSync(plan.outputFile, 'w');
+  // Atomic publish (P1-12), same contract as the SQLite path above.
+  const tmpFile = `${plan.outputFile}.tmp`;
+  let descriptor = fs.openSync(tmpFile, 'w');
   try {
     const exitCode = await run(plan, descriptor);
     if (exitCode === 0) {
+      fs.closeSync(descriptor);
+      descriptor = null;
+      fs.renameSync(tmpFile, plan.outputFile);
       reportResult(plan);
     } else {
       throw new Error(`${plan.command} failed with exit code ${exitCode}`);
     }
   } catch (error) {
-    fs.rmSync(plan.outputFile, { force: true });
+    if (descriptor !== null) {
+      try {
+        fs.closeSync(descriptor);
+      } catch {
+        // Already closed by the success path.
+      }
+    }
+    fs.rmSync(tmpFile, { force: true });
     if (error?.code === 'ENOENT') {
       const hint =
         plan.dialect === 'mysql'
@@ -213,8 +235,6 @@ async function executeBackup(plan) {
       console.error(error instanceof Error ? error.message : String(error));
     }
     process.exitCode = 1;
-  } finally {
-    fs.closeSync(descriptor);
   }
 }
 
